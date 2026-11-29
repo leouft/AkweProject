@@ -220,6 +220,9 @@ class TraducaoCreateSchema(BaseModel):
 class TraducaoUpdateSchema(BaseModel):
     id_categoria: int
     explicacao_contexto: Optional[str] = None
+    texto_portugues: Optional[str] = None
+    texto_akwe: Optional[str] = None
+    raiz_gramatical: Optional[str] = None
 
 
 class TermoPtSchema(BaseModel):
@@ -258,19 +261,51 @@ class MidiaUpdateSchema(BaseModel):
 
 class EstatisticaCreateSchema(BaseModel):
     id_traducao: int
-
-
-class EstatisticaUpdateSchema(BaseModel):
-    id_traducao: int
-    quantidade_consultas: int
-    reproducoes_audio: int
-    nivel_clareza: int
-    tempo_retencao_segundos: int
+    quantidade_consultas: int = Field(default=0, ge=0)
+    reproducoes_audio: int = Field(default=0, ge=0)
+    nivel_clareza: float = Field(default=0, ge=0, le=5)
+    tempo_retencao_segundos: int = Field(default=0, ge=0)
 
 
 class ClarezaUpdateSchema(BaseModel):
     nivel_clareza: int = Field(ge=1, le=5)
     avaliador_id: str = Field(min_length=8, max_length=64)
+
+
+class UsuarioCreateSchema(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    email: Optional[str] = Field(default=None, max_length=255)
+    password: str = Field(min_length=8)
+    perfil: str = Field(pattern="^(admin|leitor)$")
+    ativo: bool = True
+
+
+class UsuarioUpdateSchema(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    email: Optional[str] = Field(default=None, max_length=255)
+    password: Optional[str] = Field(default=None, min_length=8)
+    perfil: str = Field(pattern="^(admin|leitor)$")
+    ativo: bool
+
+
+class EstatisticaUpdateSchema(BaseModel):
+    id_traducao: int
+    quantidade_consultas: int = Field(ge=0)
+    reproducoes_audio: int = Field(ge=0)
+    nivel_clareza: float = Field(ge=0, le=5)
+    tempo_retencao_segundos: int = Field(ge=0)
+
+
+class AvaliacaoCreateSchema(BaseModel):
+    id_traducao: int
+    avaliador_id: str = Field(min_length=1, max_length=64)
+    nota: int = Field(ge=1, le=5)
+
+
+class AvaliacaoUpdateSchema(BaseModel):
+    id_traducao: int
+    avaliador_id: str = Field(min_length=1, max_length=64)
+    nota: int = Field(ge=1, le=5)
 
 #endregion
 
@@ -338,6 +373,31 @@ def executar_query(
 
         if conn:
             conn.close()
+
+
+def atualizar_media_clareza(id_traducao: int):
+    estatisticas = executar_query(
+        """
+        SELECT ROUND(AVG(nota)::NUMERIC, 2) AS nivel_clareza
+        FROM public.avaliacoes_clareza
+        WHERE id_traducao = ?;
+        """,
+        (id_traducao,),
+        fetch_all=False,
+    )
+    media = float(estatisticas["nivel_clareza"] or 0)
+    executar_query(
+        """
+        INSERT INTO public.estatisticas_termos
+            (id_traducao, nivel_clareza)
+        VALUES (?, ?)
+        ON CONFLICT (id_traducao)
+        DO UPDATE SET nivel_clareza = EXCLUDED.nivel_clareza;
+        """,
+        (id_traducao, media),
+        fetch_all=False,
+    )
+    return media
 
 #endregion
 
@@ -486,10 +546,22 @@ def get_current_user(
 def get_current_admin_user(
     usuario: dict = Depends(get_current_user),
 ):
-    if usuario["perfil"] != "admin":
+    if usuario["perfil"] not in ("admin", "superadmin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acesso permitido somente para administradores.",
+        )
+
+    return usuario
+
+
+def get_current_superadmin_user(
+    usuario: dict = Depends(get_current_user),
+):
+    if usuario["perfil"] != "superadmin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso permitido somente para superadministradores.",
         )
 
     return usuario
@@ -550,6 +622,12 @@ def login(
         raise HTTPException(
             status_code=401,
             detail="Usuário ou senha inválidos.",
+        )
+
+    if usuario["perfil"] not in ("admin", "superadmin"):
+        raise HTTPException(
+            status_code=403,
+            detail="Acesso ao painel permitido somente para administradores.",
         )
 
     limpar_falhas_login(chave)
@@ -803,33 +881,17 @@ def atualizar_clareza(
             detail="Tradução não encontrada.",
         )
 
+    nivel_clareza = atualizar_media_clareza(id_traducao)
     estatisticas = executar_query(
         """
-        SELECT
-            ROUND(AVG(nota)::NUMERIC, 2) AS nivel_clareza,
-            COUNT(*) AS quantidade_avaliacoes
+        SELECT COUNT(*) AS quantidade_avaliacoes
         FROM public.avaliacoes_clareza
         WHERE id_traducao = ?;
         """,
         (id_traducao,),
         fetch_all=False,
     )
-
-    nivel_clareza = float(estatisticas["nivel_clareza"])
     quantidade_avaliacoes = int(estatisticas["quantidade_avaliacoes"])
-
-    executar_query(
-        """
-        INSERT INTO public.estatisticas_termos
-            (id_traducao, nivel_clareza)
-        VALUES (?, ?)
-        ON CONFLICT (id_traducao)
-        DO UPDATE SET
-            nivel_clareza = EXCLUDED.nivel_clareza;
-        """,
-        (id_traducao, nivel_clareza),
-        fetch_all=False,
-    )
 
     return {
         "status": "success",
@@ -837,6 +899,38 @@ def atualizar_clareza(
         "nivel_clareza": nivel_clareza,
         "quantidade_avaliacoes": quantidade_avaliacoes,
         "sua_nota": dados.nivel_clareza,
+    }
+
+
+@app.get("/api/traducoes/{id_traducao}/clareza")
+def buscar_avaliacao_propria(
+    id_traducao: int,
+    avaliador_id: str = Query(..., min_length=1, max_length=64),
+):
+    avaliacao = executar_query(
+        """
+        SELECT nota AS sua_nota, atualizado_em
+        FROM public.avaliacoes_clareza
+        WHERE id_traducao = ?
+          AND avaliador_id = ?;
+        """,
+        (id_traducao, avaliador_id),
+        fetch_all=False,
+    )
+    resumo = executar_query(
+        """
+        SELECT ROUND(AVG(nota)::NUMERIC, 2) AS nivel_clareza,
+               COUNT(*) AS quantidade_avaliacoes
+        FROM public.avaliacoes_clareza
+        WHERE id_traducao = ?;
+        """,
+        (id_traducao,),
+        fetch_all=False,
+    )
+    return {
+        "nivel_clareza": float(resumo["nivel_clareza"] or 0),
+        "quantidade_avaliacoes": int(resumo["quantidade_avaliacoes"]),
+        "sua_nota": avaliacao["sua_nota"] if avaliacao else None,
     }
 
 @app.get("/api/sync/meta")
@@ -971,14 +1065,135 @@ def read_estatisticas():
     }
 
 
+@admin_router.get("/avaliacoes")
+def read_avaliacoes():
+    return {
+        "avaliacoes": executar_query(
+            """
+            SELECT id_avaliacao, id_traducao, avaliador_id, nota,
+                   criado_em, atualizado_em
+            FROM public.avaliacoes_clareza
+            ORDER BY id_avaliacao;
+            """
+        ),
+    }
+
+
+@admin_router.post("/avaliacoes", status_code=201)
+def create_avaliacao(dados: AvaliacaoCreateSchema):
+    resultado = executar_query(
+        """
+        INSERT INTO public.avaliacoes_clareza
+            (id_traducao, avaliador_id, nota)
+        VALUES (?, ?, ?)
+        RETURNING id_avaliacao;
+        """,
+        (dados.id_traducao, dados.avaliador_id, dados.nota),
+        fetch_all=False,
+    )
+    atualizar_media_clareza(dados.id_traducao)
+    return {"id_avaliacao": resultado["id_avaliacao"]}
+
+
+@admin_router.put("/avaliacoes/{id_avaliacao}")
+def update_avaliacao(
+    id_avaliacao: int,
+    dados: AvaliacaoUpdateSchema,
+):
+    anterior = executar_query(
+        """
+        SELECT id_traducao
+        FROM public.avaliacoes_clareza
+        WHERE id_avaliacao = ?;
+        """,
+        (id_avaliacao,),
+        fetch_all=False,
+    )
+    if not anterior:
+        raise HTTPException(status_code=404, detail="Avaliação não encontrada.")
+    resultado = executar_query(
+        """
+        UPDATE public.avaliacoes_clareza
+        SET id_traducao = ?, avaliador_id = ?, nota = ?,
+            atualizado_em = CURRENT_TIMESTAMP
+        WHERE id_avaliacao = ?
+        RETURNING id_avaliacao;
+        """,
+        (
+            dados.id_traducao,
+            dados.avaliador_id,
+            dados.nota,
+            id_avaliacao,
+        ),
+        fetch_all=False,
+    )
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Avaliação não encontrada.")
+    atualizar_media_clareza(anterior["id_traducao"])
+    atualizar_media_clareza(dados.id_traducao)
+    return {"status": "success", "id_avaliacao": id_avaliacao}
+
+
+@admin_router.delete("/avaliacoes/{id_avaliacao}")
+def delete_avaliacao(id_avaliacao: int):
+    avaliacao = executar_query(
+        """
+        SELECT id_traducao
+        FROM public.avaliacoes_clareza
+        WHERE id_avaliacao = ?;
+        """,
+        (id_avaliacao,),
+        fetch_all=False,
+    )
+    if not avaliacao:
+        raise HTTPException(status_code=404, detail="Avaliação não encontrada.")
+    resultado = executar_query(
+        """
+        DELETE FROM public.avaliacoes_clareza
+        WHERE id_avaliacao = ?
+        RETURNING id_avaliacao;
+        """,
+        (id_avaliacao,),
+        fetch_all=False,
+    )
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Avaliação não encontrada.")
+    atualizar_media_clareza(avaliacao["id_traducao"])
+    return {"status": "success", "id_avaliacao": id_avaliacao}
+
+
 @admin_router.get("/traducoes")
 def listar_traducoes_admin(
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
     busca: Optional[str] = Query(None),
+    id_traducao: Optional[int] = Query(None, ge=1),
+    categoria_id: Optional[int] = Query(None, ge=1),
+    tag_id: Optional[int] = Query(None, ge=1),
 ):
     filtros = []
     params = []
+
+    if id_traducao is not None:
+        filtros.append("t.id_traducao = ?")
+        params.append(id_traducao)
+
+    if categoria_id is not None:
+        filtros.append("t.id_categoria = ?")
+        params.append(categoria_id)
+
+    if tag_id is not None:
+        filtros.append(
+            """
+            EXISTS (
+                SELECT 1
+                FROM public.termo_tags filtro_tt
+                WHERE filtro_tt.id_traducao = t.id_traducao
+                  AND filtro_tt.id_tag = ?
+            )
+            """
+        )
+        params.append(tag_id)
 
     if busca and busca.strip():
         termo = f"%{busca.strip().lower()}%"
@@ -1263,28 +1478,92 @@ def update_traducao(
     id_traducao: int,
     dados: TraducaoUpdateSchema,
 ):
-    resultado = executar_query(
-        """
-        UPDATE public.termos_traducoes
-        SET
-            id_categoria = ?,
-            explicacao_contexto = ?
-        WHERE id_traducao = ?
-        RETURNING id_traducao;
-        """,
-        (
-            dados.id_categoria,
-            dados.explicacao_contexto,
-            id_traducao,
-        ),
-        fetch_all=False,
-    )
-
-    if not resultado:
-        raise HTTPException(
-            status_code=404,
-            detail="Tradução não encontrada.",
+    conn = None
+    cursor = None
+    try:
+        conn = criar_conexao()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT id_termo_pt, id_termo_akwe
+            FROM public.termos_traducoes
+            WHERE id_traducao = %s;
+            """,
+            (id_traducao,),
         )
+        referencia = cursor.fetchone()
+        if not referencia:
+            raise HTTPException(
+                status_code=404,
+                detail="Tradução não encontrada.",
+            )
+
+        id_termo_pt, id_termo_akwe = referencia
+        if dados.texto_portugues is not None:
+            texto_pt = dados.texto_portugues.strip()
+            if not texto_pt:
+                raise HTTPException(
+                    status_code=422,
+                    detail="O termo em português é obrigatório.",
+                )
+            cursor.execute(
+                """
+                UPDATE public.termos_portugues
+                SET texto_portugues = %s
+                WHERE id_termo_pt = %s;
+                """,
+                (texto_pt, id_termo_pt),
+            )
+        if dados.texto_akwe is not None:
+            texto_akwe = dados.texto_akwe.strip()
+            if not texto_akwe:
+                raise HTTPException(
+                    status_code=422,
+                    detail="O termo Akwẽ é obrigatório.",
+                )
+            cursor.execute(
+                """
+                UPDATE public.termos_akwe
+                SET texto_akwe = %s, raiz_gramatical = %s
+                WHERE id_termo_akwe = %s;
+                """,
+                (
+                    texto_akwe,
+                    dados.raiz_gramatical.strip()
+                    if dados.raiz_gramatical
+                    else None,
+                    id_termo_akwe,
+                ),
+            )
+        cursor.execute(
+            """
+            UPDATE public.termos_traducoes
+            SET id_categoria = %s, explicacao_contexto = %s
+            WHERE id_traducao = %s;
+            """,
+            (
+                dados.id_categoria,
+                dados.explicacao_contexto,
+                id_traducao,
+            ),
+        )
+        conn.commit()
+    except HTTPException:
+        if conn:
+            conn.rollback()
+        raise
+    except Exception as exc:
+        if conn:
+            conn.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Erro ao atualizar tradução: {str(exc)}",
+        )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
     return {
         "status": "success",
@@ -1389,6 +1668,22 @@ def delete_categoria(id_categoria: int):
     }
 
 
+@admin_router.put("/categorias/{id_categoria}")
+def update_categoria(id_categoria: int, dados: CategoriaSchema):
+    resultado = executar_query(
+        """
+        UPDATE public.categorias SET nome = ?
+        WHERE id_categoria = ?
+        RETURNING id_categoria;
+        """,
+        (dados.nome, id_categoria),
+        fetch_all=False,
+    )
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Categoria não encontrada.")
+    return {"status": "success", "id_categoria": id_categoria}
+
+
 @admin_router.post("/tags", status_code=201)
 def create_tag(dados: TagSchema):
     resultado = executar_query(
@@ -1438,14 +1733,31 @@ def delete_tag(id_tag: int):
     }
 
 
+@admin_router.put("/tags/{id_tag}")
+def update_tag(id_tag: int, dados: TagSchema):
+    resultado = executar_query(
+        """
+        UPDATE public.tags SET nome = ?
+        WHERE id_tag = ?
+        RETURNING id_tag;
+        """,
+        (dados.nome, id_tag),
+        fetch_all=False,
+    )
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Tag não encontrada.")
+    return {"status": "success", "id_tag": id_tag}
+
+
 @admin_router.post("/termo-tags", status_code=201)
 def conectar_tag(dados: TermoTagsSchema):
-    executar_query(
+    resultado = executar_query(
         """
         INSERT INTO public.termo_tags
             (id_traducao, id_tag)
         VALUES (?, ?)
-        ON CONFLICT DO NOTHING;
+        ON CONFLICT DO NOTHING
+        RETURNING id_traducao, id_tag;
         """,
         (
             dados.id_traducao,
@@ -1453,6 +1765,8 @@ def conectar_tag(dados: TermoTagsSchema):
         ),
     )
 
+    if not resultado:
+        raise HTTPException(status_code=409, detail="Este vínculo já existe.")
     return {
         "status": "success",
         "mensagem": "Tag vinculada com sucesso.",
@@ -1732,11 +2046,23 @@ def create_estatistica(dados: EstatisticaCreateSchema):
     resultado = executar_query(
         """
         INSERT INTO public.estatisticas_termos
-            (id_traducao)
-        VALUES (?)
+            (
+                id_traducao,
+                quantidade_consultas,
+                reproducoes_audio,
+                nivel_clareza,
+                tempo_retencao_segundos
+            )
+        VALUES (?, ?, ?, ?, ?)
         RETURNING id_estatistica;
         """,
-        (dados.id_traducao,),
+        (
+            dados.id_traducao,
+            dados.quantidade_consultas,
+            dados.reproducoes_audio,
+            dados.nivel_clareza,
+            dados.tempo_retencao_segundos,
+        ),
         fetch_all=False,
     )
 
@@ -1808,6 +2134,171 @@ def delete_estatistica(id_estatistica: int):
         "status": "success",
         "mensagem": "Estatística removida.",
     }
+
+
+@admin_router.get("/termo-tags")
+def read_termo_tags_admin():
+    return {
+        "termo_tags": executar_query(
+            """
+            SELECT tt.id_traducao, tt.id_tag, tg.nome AS tag
+            FROM public.termo_tags tt
+            JOIN public.tags tg ON tg.id_tag = tt.id_tag
+            ORDER BY tt.id_traducao, tt.id_tag;
+            """
+        ),
+    }
+
+
+@admin_router.put("/termo-tags/{id_traducao}/{id_tag}")
+def update_termo_tag(
+    id_traducao: int,
+    id_tag: int,
+    dados: TermoTagsSchema,
+):
+    resultado = executar_query(
+        """
+        UPDATE public.termo_tags
+        SET id_traducao = ?, id_tag = ?
+        WHERE id_traducao = ? AND id_tag = ?
+        RETURNING id_traducao, id_tag;
+        """,
+        (
+            dados.id_traducao,
+            dados.id_tag,
+            id_traducao,
+            id_tag,
+        ),
+        fetch_all=False,
+    )
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Vínculo não encontrado.")
+    return {"status": "success"}
+
+
+superadmin_router = APIRouter(
+    prefix="/api/superadmin",
+    dependencies=[Depends(get_current_superadmin_user)],
+)
+
+
+@superadmin_router.get("/usuarios")
+def read_usuarios():
+    return {
+        "usuarios": executar_query(
+            """
+            SELECT id_usuario, username, email, perfil, ativo, criado_em,
+                   atualizado_em
+            FROM public.usuarios
+            ORDER BY id_usuario;
+            """
+        ),
+    }
+
+
+@superadmin_router.post("/usuarios", status_code=201)
+def create_usuario(dados: UsuarioCreateSchema):
+    if not dados.username.strip():
+        raise HTTPException(status_code=422, detail="Username é obrigatório.")
+    resultado = executar_query(
+        """
+        INSERT INTO public.usuarios
+            (username, email, senha_hash, perfil, ativo)
+        VALUES (?, ?, ?, ?, ?)
+        RETURNING id_usuario;
+        """,
+        (
+            dados.username.strip(),
+            dados.email.strip() if dados.email else None,
+            password_hash.hash(dados.password),
+            dados.perfil,
+            dados.ativo,
+        ),
+        fetch_all=False,
+    )
+    return {"id_usuario": resultado["id_usuario"]}
+
+
+@superadmin_router.put("/usuarios/{id_usuario}")
+def update_usuario(
+    id_usuario: int,
+    dados: UsuarioUpdateSchema,
+    usuario_atual: dict = Depends(get_current_superadmin_user),
+):
+    if not dados.username.strip():
+        raise HTTPException(status_code=422, detail="Username é obrigatório.")
+    if id_usuario == usuario_atual["id_usuario"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Não é possível alterar o próprio usuário por esta rota.",
+        )
+
+    if dados.password:
+        resultado = executar_query(
+            """
+            UPDATE public.usuarios
+            SET username = ?, email = ?, senha_hash = ?, perfil = ?, ativo = ?
+            WHERE id_usuario = ?
+            RETURNING id_usuario;
+            """,
+            (
+                dados.username.strip(),
+                dados.email.strip() if dados.email else None,
+                password_hash.hash(dados.password),
+                dados.perfil,
+                dados.ativo,
+                id_usuario,
+            ),
+            fetch_all=False,
+        )
+    else:
+        resultado = executar_query(
+            """
+            UPDATE public.usuarios
+            SET username = ?, email = ?, perfil = ?, ativo = ?
+            WHERE id_usuario = ?
+            RETURNING id_usuario;
+            """,
+            (
+                dados.username.strip(),
+                dados.email.strip() if dados.email else None,
+                dados.perfil,
+                dados.ativo,
+                id_usuario,
+            ),
+            fetch_all=False,
+        )
+
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return {"status": "success", "id_usuario": id_usuario}
+
+
+@superadmin_router.delete("/usuarios/{id_usuario}")
+def delete_usuario(
+    id_usuario: int,
+    usuario_atual: dict = Depends(get_current_superadmin_user),
+):
+    if id_usuario == usuario_atual["id_usuario"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Não é possível excluir seu próprio usuário.",
+        )
+    resultado = executar_query(
+        """
+        DELETE FROM public.usuarios
+        WHERE id_usuario = ?
+        RETURNING id_usuario;
+        """,
+        (id_usuario,),
+        fetch_all=False,
+    )
+    if not resultado:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return {"status": "success", "id_usuario": id_usuario}
+
+
+app.include_router(superadmin_router)
 
 app.include_router(admin_router)
 

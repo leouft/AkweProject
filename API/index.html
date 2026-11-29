@@ -182,7 +182,7 @@
           ></span>
 
           <span class="badge bg-light text-primary">
-            RESTful API v2
+            RESTful API v3
           </span>
 
           <button
@@ -335,6 +335,32 @@
             Termos Isolados
           </button>
         </li>
+
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link fw-semibold"
+            id="dados-tab"
+            data-bs-toggle="pill"
+            data-bs-target="#tab-dados"
+            type="button"
+          >
+            <i class="bi bi-database"></i>
+            Estatísticas, avaliações e vínculos
+          </button>
+        </li>
+
+        <li class="nav-item d-none" id="usuarios-nav-item" role="presentation">
+          <button
+            class="nav-link fw-semibold"
+            id="usuarios-tab"
+            data-bs-toggle="pill"
+            data-bs-target="#tab-usuarios"
+            type="button"
+          >
+            <i class="bi bi-people"></i>
+            Usuários
+          </button>
+        </li>
       </ul>
 
 
@@ -476,7 +502,7 @@
                     type="search"
                     id="inputBuscaTraducoes"
                     class="form-control"
-                    placeholder="Buscar por português, Akwẽ ou raiz gramatical..."
+                    placeholder="Buscar por termo Português, termo Akwẽ, raiz gramatical ou #id:2323..."
                   >
 
                   <button
@@ -498,8 +524,20 @@
 
                 </div>
 
+                <div class="row g-2 mb-3">
+                  <div class="col-md-6">
+                    <select id="filtroCategoriaTraducoes" class="form-select form-select-sm">
+                      <option value="">Todas as categorias</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <select id="filtroTagTraducoes" class="form-select form-select-sm">
+                      <option value="">Todas as tags</option>
+                    </select>
+                  </div>
+                </div>
 
-                <div class="table-responsive">
+                <div class="table-responsive" style="max-height: 550px;">
                   <table class="table table-hover align-middle">
 
                     <thead class="table-light">
@@ -613,9 +651,11 @@
                   </button>
                 </form>
 
+                <input type="search" id="buscaCategorias" class="form-control form-control-sm mb-2" placeholder="Buscar categoria...">
                 <ul
                   class="list-group"
                   id="listaCategorias"
+                  style="max-height: 400px; overflow-y: auto;"
                 >
                   <li class="list-group-item text-muted">
                     Carregando...
@@ -654,9 +694,11 @@
                   </button>
                 </form>
 
+                <input type="search" id="buscaTags" class="form-control form-control-sm mb-2" placeholder="Buscar tag...">
                 <div
                   id="containerTags"
                   class="d-flex flex-wrap gap-2"
+                  style="max-height: 400px; overflow-y: auto;"
                 >
                   <span class="text-muted">
                     Carregando...
@@ -762,7 +804,8 @@
                   Mídias Vinculadas
                 </h5>
 
-                <div class="table-responsive">
+                <input type="search" id="buscaMidias" class="form-control form-control-sm mb-2" placeholder="Buscar por ID, tipo, URL ou tradução...">
+                <div class="table-responsive" style="max-height: 450px;">
                   <table class="table table-hover align-middle">
 
                     <thead class="table-light">
@@ -836,6 +879,7 @@
                   </button>
                 </form>
 
+                <input type="search" id="buscaTermosPT" class="form-control form-control-sm mb-2" placeholder="Buscar termo ou ID...">
                 <div
                   class="table-responsive"
                   style="max-height: 400px;"
@@ -902,6 +946,7 @@
                   </div>
                 </form>
 
+                <input type="search" id="buscaTermosAkwe" class="form-control form-control-sm mb-2" placeholder="Buscar termo, raiz ou ID...">
                 <div
                   class="table-responsive"
                   style="max-height: 400px;"
@@ -925,6 +970,92 @@
               </div>
             </div>
 
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-dados">
+              <div class="row g-4">
+                <div class="col-12">
+                  <div class="card shadow-sm p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                      <h5 class="m-0">Estatísticas de termos</h5>
+                      <button class="btn btn-sm btn-outline-primary" type="button" onclick="carregarEstatisticasTabela()">Atualizar</button>
+                    </div>
+                    <form id="formEstatistica" class="row g-2 mb-3">
+                      <div class="col-md-2"><input class="form-control" id="estatisticaTraducaoId" type="number" min="1" placeholder="ID tradução" required></div>
+                      <div class="col-md-2"><input class="form-control" id="estatisticaConsultas" type="number" min="0" value="0" placeholder="Consultas"></div>
+                      <div class="col-md-2"><input class="form-control" id="estatisticaAudios" type="number" min="0" value="0" placeholder="Áudios"></div>
+                      <div class="col-md-2"><input class="form-control" id="estatisticaClareza" type="number" min="0" max="5" step="0.01" value="0" placeholder="Clareza"></div>
+                      <div class="col-md-2"><input class="form-control" id="estatisticaRetencao" type="number" min="0" value="0" placeholder="Retenção (s)"></div>
+                      <div class="col-md-2"><button class="btn btn-success w-100" type="submit">Criar</button></div>
+                    </form>
+                    <input type="search" id="buscaEstatisticas" class="form-control form-control-sm mb-2" placeholder="Buscar por ID ou tradução...">
+                    <div class="table-responsive" style="max-height: 400px;">
+                      <table class="table table-sm table-hover">
+                        <thead><tr><th>ID</th><th>Tradução</th><th>Consultas</th><th>Áudios</th><th>Clareza</th><th>Retenção</th><th>Ações</th></tr></thead>
+                        <tbody id="tabelaEstatisticas"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <div class="card shadow-sm p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                      <h5 class="m-0">Avaliações de clareza</h5>
+                      <button class="btn btn-sm btn-outline-primary" type="button" onclick="carregarAvaliacoes()">Atualizar</button>
+                    </div>
+                    <form id="formAvaliacao" class="row g-2 mb-3">
+                      <div class="col-md-3"><input class="form-control" id="avaliacaoTraducaoId" type="number" min="1" placeholder="ID tradução" required></div>
+                      <div class="col-md-4"><input class="form-control" id="avaliacaoAvaliador" maxlength="64" placeholder="ID avaliador" required></div>
+                      <div class="col-md-2"><input class="form-control" id="avaliacaoNota" type="number" min="1" max="5" placeholder="Nota 1–5" required></div>
+                      <div class="col-md-3"><button class="btn btn-success w-100" type="submit">Criar avaliação</button></div>
+                    </form>
+                    <input type="search" id="buscaAvaliacoes" class="form-control form-control-sm mb-2" placeholder="Buscar por ID, tradução, avaliador ou nota...">
+                    <div class="table-responsive" style="max-height: 400px;">
+                      <table class="table table-sm table-hover">
+                        <thead><tr><th>ID</th><th>Tradução</th><th>Avaliador</th><th>Nota</th><th>Atualizado</th><th>Ações</th></tr></thead>
+                        <tbody id="tabelaAvaliacoes"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <div class="card shadow-sm p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                      <h5 class="m-0">Vínculos de tags (tradução ↔ tag)</h5>
+                      <button class="btn btn-sm btn-outline-primary" type="button" onclick="carregarVinculos()">Atualizar</button>
+                    </div>
+                    <input type="search" id="buscaVinculos" class="form-control form-control-sm mb-2" placeholder="Buscar por ID de tradução, tag ou nome...">
+                    <div class="table-responsive" style="max-height: 400px;">
+                      <table class="table table-sm table-hover">
+                        <thead><tr><th>ID tradução</th><th>ID tag</th><th>Tag</th><th>Ações</th></tr></thead>
+                        <tbody id="tabelaVinculos"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-pane fade" id="tab-usuarios">
+              <div class="card shadow-sm p-4">
+                <h5 class="mb-3">Gerenciamento de usuários (superadmin)</h5>
+                <form id="formUsuario" class="row g-2 mb-4">
+                  <div class="col-md-3"><input class="form-control" id="novoUsuarioNome" maxlength="100" placeholder="Username" required></div>
+                  <div class="col-md-3"><input class="form-control" id="novoUsuarioEmail" type="email" maxlength="255" placeholder="E-mail (opcional)"></div>
+                  <div class="col-md-2"><input class="form-control" id="novoUsuarioSenha" type="password" minlength="8" placeholder="Senha (mín. 8)" required></div>
+                  <div class="col-md-2"><select class="form-select" id="novoUsuarioPerfil"><option value="leitor">Leitor</option><option value="admin">Admin</option></select></div>
+                  <div class="col-md-2"><button class="btn btn-success w-100" type="submit">Criar usuário</button></div>
+                </form>
+                <input type="search" id="buscaUsuarios" class="form-control form-control-sm mb-2" placeholder="Buscar por ID, username, e-mail ou perfil...">
+                <div class="table-responsive" style="max-height: 450px;">
+                  <table class="table table-hover">
+                    <thead><tr><th>ID</th><th>Username</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th>Ações</th></tr></thead>
+                    <tbody id="tabelaUsuarios"></tbody>
+                  </table>
+                </div>
           </div>
         </div>
 
@@ -966,6 +1097,35 @@
                 type="hidden"
                 id="editInputId"
               >
+
+              <div class="mb-3">
+                <label class="form-label">Termo em Português</label>
+                <input
+                  type="text"
+                  id="editInputPortugues"
+                  class="form-control"
+                  required
+                >
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">Termo em Akwẽ</label>
+                <input
+                  type="text"
+                  id="editInputAkwe"
+                  class="form-control"
+                  required
+                >
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">Raiz gramatical</label>
+                <input
+                  type="text"
+                  id="editInputRaiz"
+                  class="form-control"
+                >
+              </div>
 
               <div class="mb-3">
                 <label class="form-label">
@@ -1015,14 +1175,12 @@
       id="modalConectarTag"
       tabindex="-1"
     >
-      <div class="modal-dialog modal-sm">
+      <div class="modal-dialog">
 
         <div class="modal-content">
 
           <div class="modal-header">
-            <h5 class="modal-title">
-              Vincular Tag
-            </h5>
+            <h5 class="modal-title">Gerenciar tags da tradução</h5>
 
             <button
               type="button"
@@ -1041,23 +1199,25 @@
               >
 
               <div class="mb-3">
-                <label class="form-label">
-                  Selecione a Tag
-                </label>
-
-                <select
-                  id="selectTagVinculo"
-                  class="form-select"
-                  required
-                ></select>
+                <label class="form-label">Selecione uma ou mais tags</label>
+                <input type="search" id="buscaTagsVinculo" class="form-control form-control-sm mb-2" placeholder="Filtrar tags...">
+                <div id="listaTagsVinculo" class="list-group" style="max-height: 260px; overflow-y: auto;"></div>
               </div>
 
-              <button
-                type="submit"
-                class="btn btn-success w-100"
-              >
-                Vincular
-              </button>
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success flex-grow-1">Vincular selecionadas</button>
+                <button type="button" class="btn btn-outline-primary" id="btnMostrarNovaTag">
+                  <i class="bi bi-plus-lg"></i> Nova tag
+                </button>
+              </div>
+
+              <div id="formNovaTagVinculoContainer" class="mt-3 d-none">
+                <label for="novaTagVinculoNome" class="form-label">Nome da nova tag</label>
+                <div class="input-group">
+                  <input type="text" id="novaTagVinculoNome" class="form-control" maxlength="64" placeholder="Nome da tag">
+                  <button type="button" class="btn btn-primary" id="btnCriarTagVinculo">Criar e selecionar</button>
+                </div>
+              </div>
 
             </form>
 
@@ -1202,6 +1362,236 @@
       </div>
     </div>
 
+    <div class="modal fade" id="modalEditarCategoria" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar categoria</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarCategoria">
+              <input type="hidden" id="editCategoriaId">
+              <div class="mb-3">
+                <label for="editCategoriaNome" class="form-label">Nome</label>
+                <input type="text" id="editCategoriaNome" class="form-control" maxlength="128" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarTag" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar tag</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarTag">
+              <input type="hidden" id="editTagId">
+              <div class="mb-3">
+                <label for="editTagNome" class="form-label">Nome</label>
+                <input type="text" id="editTagNome" class="form-control" maxlength="64" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarMidia" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar mídia</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarMidia">
+              <input type="hidden" id="editMidiaId">
+              <div class="mb-3">
+                <label for="editMidiaTipo" class="form-label">Tipo</label>
+                <select id="editMidiaTipo" class="form-select" required>
+                  <option value="audio">Áudio</option>
+                  <option value="imagem">Imagem</option>
+                  <option value="video">Vídeo</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="editMidiaUrl" class="form-label">URL do arquivo</label>
+                <input type="url" id="editMidiaUrl" class="form-control" maxlength="255" required>
+              </div>
+              <div class="mb-3">
+                <label for="editMidiaTraducaoId" class="form-label">ID da tradução</label>
+                <input type="number" id="editMidiaTraducaoId" class="form-control" min="1" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarEstatistica" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar estatística</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarEstatistica">
+              <input type="hidden" id="editEstatisticaId">
+              <div class="mb-3">
+                <label for="editEstatisticaTraducaoId" class="form-label">ID da tradução</label>
+                <input type="number" id="editEstatisticaTraducaoId" class="form-control" min="1" required>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="editEstatisticaConsultas" class="form-label">Consultas</label>
+                  <input type="number" id="editEstatisticaConsultas" class="form-control" min="0" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="editEstatisticaAudios" class="form-label">Reproduções de áudio</label>
+                  <input type="number" id="editEstatisticaAudios" class="form-control" min="0" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="editEstatisticaClareza" class="form-label">Nível de clareza</label>
+                  <input type="number" id="editEstatisticaClareza" class="form-control" min="0" max="5" step="0.01" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="editEstatisticaRetencao" class="form-label">Retenção (segundos)</label>
+                  <input type="number" id="editEstatisticaRetencao" class="form-control" min="0" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarAvaliacao" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar avaliação</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarAvaliacao">
+              <input type="hidden" id="editAvaliacaoId">
+              <div class="mb-3">
+                <label for="editAvaliacaoTraducaoId" class="form-label">ID da tradução</label>
+                <input type="number" id="editAvaliacaoTraducaoId" class="form-control" min="1" required>
+              </div>
+              <div class="mb-3">
+                <label for="editAvaliacaoAvaliador" class="form-label">ID do avaliador</label>
+                <input type="text" id="editAvaliacaoAvaliador" class="form-control" maxlength="64" required>
+              </div>
+              <div class="mb-3">
+                <label for="editAvaliacaoNota" class="form-label">Nota (1 a 5)</label>
+                <input type="number" id="editAvaliacaoNota" class="form-control" min="1" max="5" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarVinculo" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar vínculo de tag</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarVinculo">
+              <input type="hidden" id="editVinculoTraducaoOriginal">
+              <input type="hidden" id="editVinculoTagOriginal">
+              <div class="mb-3">
+                <label for="editVinculoTraducaoId" class="form-label">ID da tradução</label>
+                <input type="number" id="editVinculoTraducaoId" class="form-control" min="1" required>
+              </div>
+              <div class="mb-3">
+                <label for="editVinculoTagId" class="form-label">ID da tag</label>
+                <input type="number" id="editVinculoTagId" class="form-control" min="1" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarUsuario" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar usuário</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarUsuario">
+              <input type="hidden" id="editUsuarioId">
+              <div class="mb-3">
+                <label for="editUsuarioUsername" class="form-label">Username</label>
+                <input type="text" id="editUsuarioUsername" class="form-control" maxlength="100" required>
+              </div>
+              <div class="mb-3">
+                <label for="editUsuarioEmail" class="form-label">E-mail</label>
+                <input type="email" id="editUsuarioEmail" class="form-control" maxlength="255">
+              </div>
+              <div class="mb-3">
+                <label for="editUsuarioPassword" class="form-label">Nova senha</label>
+                <input type="password" id="editUsuarioPassword" class="form-control" minlength="8" autocomplete="new-password">
+                <div class="form-text">Deixe em branco para manter a senha atual.</div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="editUsuarioPerfil" class="form-label">Perfil</label>
+                  <select id="editUsuarioPerfil" class="form-select" required>
+                    <option value="admin">Admin</option>
+                    <option value="leitor">Leitor</option>
+                  </select>
+                </div>
+                <div class="col-md-6 mb-3 d-flex align-items-end">
+                  <div class="form-check mb-2">
+                    <input type="checkbox" id="editUsuarioAtivo" class="form-check-input">
+                    <label for="editUsuarioAtivo" class="form-check-label">Usuário ativo</label>
+                  </div>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Confirmar ação</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body" id="textoConfirmacao"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="btnConfirmarAcao">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
 
@@ -1243,6 +1633,48 @@
       TOKEN_STORAGE_KEY
     );
 
+      document
+    .getElementById("filtroCategoriaTraducoes")
+    .addEventListener("change", buscarTraducoes);
+
+      document
+    .getElementById("filtroTagTraducoes")
+    .addEventListener("change", buscarTraducoes);
+
+      [
+    ["buscaCategorias", "listaCategorias"],
+    ["buscaTags", "containerTags"],
+    ["buscaMidias", "tabelaMidias"],
+    ["buscaTermosPT", "tabelaTermosPT"],
+    ["buscaTermosAkwe", "tabelaTermosAkwe"],
+    ["buscaEstatisticas", "tabelaEstatisticas"],
+    ["buscaAvaliacoes", "tabelaAvaliacoes"],
+    ["buscaVinculos", "tabelaVinculos"],
+    ["buscaUsuarios", "tabelaUsuarios"]
+      ].forEach(([inputId, targetId]) => {
+    document.getElementById(inputId).addEventListener(
+      "input",
+      event => filtrarElementos(targetId, event.target.value)
+    );
+      });
+
+      document
+    .getElementById("buscaTagsVinculo")
+    .addEventListener("input", filtrarTagsVinculo);
+
+      document
+    .getElementById("btnMostrarNovaTag")
+    .addEventListener("click", () => {
+      document
+        .getElementById("formNovaTagVinculoContainer")
+        .classList.toggle("d-none");
+      document.getElementById("novaTagVinculoNome").focus();
+    });
+
+      document
+    .getElementById("btnCriarTagVinculo")
+    .addEventListener("click", criarTagDaTradução);
+
     let usuarioLogado = null;
 
     try {
@@ -1255,6 +1687,8 @@
 
     let paginaAtual = 1;
     let buscaAtual = "";
+    let categoriasDisponiveis = [];
+    let tagsDisponiveis = [];
 
     let modalEdit;
     let modalTag;
@@ -1408,6 +1842,13 @@
         elementoUsuario.textContent =
           `${usuario.username} (${usuario.perfil})`;
       }
+
+      document
+        .getElementById("usuarios-nav-item")
+        .classList.toggle(
+          "d-none",
+          usuario.perfil !== "superadmin"
+        );
     }
 
 
@@ -1531,6 +1972,43 @@
       alert(`✅ ${mensagem}`);
     }
 
+    function abrirModal(id) {
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById(id)
+      ).show();
+    }
+
+    function fecharModal(id) {
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById(id)
+      ).hide();
+    }
+
+    function confirmarAcao(mensagem) {
+      return new Promise(resolve => {
+        const modalElement = document.getElementById("modalConfirmacao");
+        const botaoConfirmar = document.getElementById("btnConfirmarAcao");
+        const instancia = bootstrap.Modal.getOrCreateInstance(modalElement);
+        let confirmado = false;
+
+        document.getElementById("textoConfirmacao").textContent = mensagem;
+
+        const aoConfirmar = () => {
+          confirmado = true;
+          instancia.hide();
+        };
+        const aoFechar = () => {
+          botaoConfirmar.removeEventListener("click", aoConfirmar);
+          modalElement.removeEventListener("hidden.bs.modal", aoFechar);
+          resolve(confirmado);
+        };
+
+        botaoConfirmar.addEventListener("click", aoConfirmar, { once: true });
+        modalElement.addEventListener("hidden.bs.modal", aoFechar, { once: true });
+        instancia.show();
+      });
+    }
+
 
     function escaparHtml(valor) {
       return String(valor ?? "")
@@ -1576,6 +2054,7 @@
         );
 
         configurarEventos();
+        configurarFiltrosDinamicos();
         validarSessaoExistente();
       }
     );
@@ -1658,6 +2137,34 @@
         );
 
       document
+        .getElementById("formEditarCategoria")
+        .addEventListener("submit", atualizarCategoria);
+
+      document
+        .getElementById("formEditarTag")
+        .addEventListener("submit", atualizarTag);
+
+      document
+        .getElementById("formEditarMidia")
+        .addEventListener("submit", atualizarMidia);
+
+      document
+        .getElementById("formEditarEstatistica")
+        .addEventListener("submit", atualizarEstatistica);
+
+      document
+        .getElementById("formEditarAvaliacao")
+        .addEventListener("submit", atualizarAvaliacao);
+
+      document
+        .getElementById("formEditarVinculo")
+        .addEventListener("submit", atualizarVinculo);
+
+      document
+        .getElementById("formEditarUsuario")
+        .addEventListener("submit", atualizarUsuario);
+
+      document
         .getElementById("formCategoria")
         .addEventListener(
           "submit",
@@ -1712,6 +2219,55 @@
           "submit",
           atualizarTermoAkwe
         );
+
+      document
+        .getElementById("formEstatistica")
+        .addEventListener("submit", criarEstatistica);
+
+      document
+        .getElementById("formAvaliacao")
+        .addEventListener("submit", criarAvaliacao);
+
+      document
+        .getElementById("formUsuario")
+        .addEventListener("submit", criarUsuario);
+    }
+
+    function filtrarElementos(targetId, termo) {
+      const container = document.getElementById(targetId);
+      const busca = String(termo || "").trim().toLocaleLowerCase();
+      Array.from(container.children).forEach(item => {
+        const texto = item.textContent.toLocaleLowerCase();
+        item.classList.toggle("d-none", Boolean(busca) && !texto.includes(busca));
+      });
+    }
+
+    function configurarFiltrosDinamicos() {
+      const filtros = [
+        ["buscaCategorias", "listaCategorias"],
+        ["buscaTags", "containerTags"],
+        ["buscaMidias", "tabelaMidias"],
+        ["buscaTermosPT", "tabelaTermosPT"],
+        ["buscaTermosAkwe", "tabelaTermosAkwe"],
+        ["buscaEstatisticas", "tabelaEstatisticas"],
+        ["buscaAvaliacoes", "tabelaAvaliacoes"],
+        ["buscaVinculos", "tabelaVinculos"],
+        ["buscaUsuarios", "tabelaUsuarios"]
+      ];
+
+      filtros.forEach(([inputId, targetId]) => {
+        const target = document.getElementById(targetId);
+        const input = document.getElementById(inputId);
+        new MutationObserver(() => filtrarElementos(targetId, input.value))
+          .observe(target, { childList: true });
+      });
+    }
+
+    function filtrarTagsVinculo() {
+      filtrarElementos(
+        "listaTagsVinculo",
+        document.getElementById("buscaTagsVinculo").value
+      );
     }
 
 
@@ -1723,6 +2279,13 @@
       carregarMidias();
       carregarTermosPT();
       carregarTermosAkwe();
+      carregarEstatisticasTabela();
+      carregarAvaliacoes();
+      carregarVinculos();
+
+      if (usuarioLogado?.perfil === "superadmin") {
+        carregarUsuarios();
+      }
     }
 
 
@@ -1809,11 +2372,18 @@
         });
 
         if (buscaAtual.trim()) {
-          params.set(
-            "busca",
-            buscaAtual.trim()
-          );
+          const buscaId = buscaAtual.match(/^#id:(\d+)$/i);
+          if (buscaId) {
+            params.set("id_traducao", buscaId[1]);
+          } else {
+            params.set("busca", buscaAtual.trim());
+          }
         }
+
+        const categoriaId = document.getElementById("filtroCategoriaTraducoes").value;
+        const tagId = document.getElementById("filtroTagTraducoes").value;
+        if (categoriaId) params.set("categoria_id", categoriaId);
+        if (tagId) params.set("tag_id", tagId);
 
         const response = await apiFetch(
           `/admin/traducoes?${params.toString()}`
@@ -1956,7 +2526,10 @@
               () => abrirModalEdit(
                 item.id_traducao,
                 item.explicacao_contexto || "",
-                item.categoria || ""
+                item.categoria || "",
+                item.texto_portugues || "",
+                item.texto_akwe || "",
+                item.raiz_gramatical || ""
               )
             );
 
@@ -2079,6 +2652,8 @@
         .value = "";
 
       buscaAtual = "";
+      document.getElementById("filtroCategoriaTraducoes").value = "";
+      document.getElementById("filtroTagTraducoes").value = "";
       paginaAtual = 1;
 
       carregarTraducoes(1);
@@ -2172,7 +2747,10 @@
     function abrirModalEdit(
       id,
       contexto,
-      categoria
+      categoria,
+      textoPortugues,
+      textoAkwe,
+      raiz
     ) {
       document
         .getElementById(
@@ -2191,6 +2769,12 @@
           "editInputContexto"
         )
         .value = contexto || "";
+      document.getElementById("editInputPortugues").value =
+        textoPortugues || "";
+      document.getElementById("editInputAkwe").value =
+        textoAkwe || "";
+      document.getElementById("editInputRaiz").value =
+        raiz || "";
 
       const select =
         document.getElementById(
@@ -2225,6 +2809,15 @@
           .value;
 
       const dados = {
+        texto_portugues:
+          document.getElementById("editInputPortugues").value.trim(),
+
+        texto_akwe:
+          document.getElementById("editInputAkwe").value.trim(),
+
+        raiz_gramatical:
+          document.getElementById("editInputRaiz").value.trim() || null,
+
         id_categoria:
           parseInt(
             document
@@ -2272,7 +2865,7 @@
 
 
     async function deletarTraducao(id) {
-      if (!confirm(
+      if (!await confirmarAcao(
         `Tem certeza que deseja deletar a tradução #${id}?`
       )) {
         return;
@@ -2329,6 +2922,17 @@
 
         const lista =
           data.categorias || [];
+        categoriasDisponiveis = lista;
+        const filtroCategoria = document.getElementById("filtroCategoriaTraducoes");
+        const categoriaSelecionada = filtroCategoria.value;
+        filtroCategoria.innerHTML = '<option value="">Todas as categorias</option>';
+        lista.forEach(categoria => {
+          const option = document.createElement("option");
+          option.value = categoria.id_categoria;
+          option.textContent = categoria.nome;
+          filtroCategoria.appendChild(option);
+        });
+        filtroCategoria.value = categoriaSelecionada;
 
         const listGroup =
           document.getElementById(
@@ -2383,16 +2987,28 @@
               )}
             </span>
 
-            <button
-              class="btn btn-sm btn-outline-danger border-0"
-              title="Deletar categoria"
-            >
-              <i class="bi bi-x-circle"></i>
-            </button>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-warning btn-editar-categoria" title="Editar categoria">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="btn btn-outline-danger btn-deletar-categoria" title="Deletar categoria">
+                <i class="bi bi-x-circle"></i>
+              </button>
+            </div>
           `;
 
           li
-            .querySelector("button")
+            .querySelector(".btn-editar-categoria")
+            .addEventListener(
+              "click",
+              () => editarCategoria(
+                categoria.id_categoria,
+                categoria.nome
+              )
+            );
+
+          li
+            .querySelector(".btn-deletar-categoria")
             .addEventListener(
               "click",
               () => deletarCategoria(
@@ -2487,7 +3103,7 @@
 
 
     async function deletarCategoria(id) {
-      if (!confirm(
+      if (!await confirmarAcao(
         "Deletar esta categoria?"
       )) {
         return;
@@ -2544,24 +3160,24 @@
 
         const lista =
           data.tags || [];
+        tagsDisponiveis = lista;
+        const filtroTag = document.getElementById("filtroTagTraducoes");
+        const tagSelecionada = filtroTag.value;
+        filtroTag.innerHTML = '<option value="">Todas as tags</option>';
+        lista.forEach(tag => {
+          const option = document.createElement("option");
+          option.value = tag.id_tag;
+          option.textContent = tag.nome;
+          filtroTag.appendChild(option);
+        });
+        filtroTag.value = tagSelecionada;
 
         const container =
           document.getElementById(
             "containerTags"
           );
 
-        const selectVinculo =
-          document.getElementById(
-            "selectTagVinculo"
-          );
-
         container.innerHTML = "";
-
-        selectVinculo.innerHTML = `
-          <option value="">
-            Selecione...
-          </option>
-        `;
 
         if (lista.length === 0) {
           container.innerHTML = `
@@ -2582,16 +3198,19 @@
 
           badge.innerHTML = `
             ${escaparHtml(tag.nome)}
-
-            <i
-              class="bi bi-x ms-1"
-              style="cursor:pointer;"
-              title="Deletar tag"
-            ></i>
+            <button class="btn btn-sm btn-link text-dark p-0 ms-1 btn-editar-tag" title="Editar tag"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-link text-danger p-0 btn-deletar-tag" title="Deletar tag"><i class="bi bi-x"></i></button>
           `;
 
           badge
-            .querySelector("i")
+            .querySelector(".btn-editar-tag")
+            .addEventListener(
+              "click",
+              () => editarTag(tag.id_tag, tag.nome)
+            );
+
+          badge
+            .querySelector(".btn-deletar-tag")
             .addEventListener(
               "click",
               () => deletarTag(
@@ -2601,20 +3220,6 @@
 
           container.appendChild(badge);
 
-          const option =
-            document.createElement(
-              "option"
-            );
-
-          option.value =
-            tag.id_tag;
-
-          option.textContent =
-            tag.nome;
-
-          selectVinculo.appendChild(
-            option
-          );
         });
 
       } catch (error) {
@@ -2671,7 +3276,7 @@
 
 
     async function deletarTag(id) {
-      if (!confirm(
+      if (!await confirmarAcao(
         "Deletar esta tag?"
       )) {
         return;
@@ -2704,63 +3309,117 @@
     }
 
 
-    function abrirModalTag(idTraducao) {
+    async function abrirModalTag(idTraducao) {
       document
         .getElementById(
           "tagTraducaoId"
         )
         .value = idTraducao;
 
+      document.getElementById("buscaTagsVinculo").value = "";
+      document.getElementById("formNovaTagVinculoContainer").classList.add("d-none");
+      document.getElementById("novaTagVinculoNome").value = "";
+      await renderizarTagsVinculo(Number(idTraducao));
       modalTag.show();
     }
 
+    async function renderizarTagsVinculo(idTraducao, selecionarTagId = null) {
+      const lista = document.getElementById("listaTagsVinculo");
+      lista.innerHTML = '<div class="text-center text-muted p-2">Carregando tags...</div>';
+
+      try {
+        const response = await apiFetch("/admin/termo-tags");
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao carregar vínculos existentes.");
+
+        const vinculadas = new Set(
+          (data.termo_tags || [])
+            .filter(item => Number(item.id_traducao) === idTraducao)
+            .map(item => Number(item.id_tag))
+        );
+
+        lista.innerHTML = "";
+        if (!tagsDisponiveis.length) {
+          lista.innerHTML = '<div class="text-muted p-2">Nenhuma tag cadastrada. Crie uma nova para continuar.</div>';
+          return;
+        }
+
+        tagsDisponiveis.forEach(tag => {
+          const id = Number(tag.id_tag);
+          const jaVinculada = vinculadas.has(id);
+          const item = document.createElement("label");
+          item.className = "list-group-item d-flex align-items-center gap-2";
+          item.innerHTML = `
+            <input class="form-check-input m-0" type="checkbox" value="${escaparHtml(id)}"
+              ${jaVinculada ? "checked disabled" : ""}
+              ${Number(selecionarTagId) === id ? "checked" : ""}>
+            <span class="flex-grow-1">${escaparHtml(tag.nome)}</span>
+            ${jaVinculada ? '<span class="badge text-bg-light">Já vinculada</span>' : ""}
+          `;
+          lista.appendChild(item);
+        });
+        filtrarTagsVinculo();
+      } catch (error) {
+        lista.innerHTML = `<div class="text-danger p-2">${escaparHtml(error.message)}</div>`;
+      }
+    }
 
     async function vincularTag(event) {
       event.preventDefault();
+      const id_traducao = Number(document.getElementById("tagTraducaoId").value);
+      const idsTags = Array.from(
+        document.querySelectorAll("#listaTagsVinculo input[type=checkbox]:checked:not(:disabled)")
+      ).map(input => Number(input.value));
 
-      const id_traducao =
-        parseInt(
-          document
-            .getElementById(
-              "tagTraducaoId"
-            )
-            .value
-        );
-
-      const id_tag =
-        parseInt(
-          document
-            .getElementById(
-              "selectTagVinculo"
-            )
-            .value
-        );
+      if (!idsTags.length) {
+        mostrarErro("Selecione ao menos uma tag ainda não vinculada.");
+        return;
+      }
 
       try {
-        const response = await apiFetch(
-          "/admin/termo-tags",
-          {
+        for (const id_tag of idsTags) {
+          const response = await apiFetch("/admin/termo-tags", {
             method: "POST",
-            body: JSON.stringify({
-              id_traducao,
-              id_tag
-            })
+            body: JSON.stringify({ id_traducao, id_tag })
+          });
+          const data = await respostaJson(response);
+          if (!response.ok) {
+            throw new Error(data.detail || `Erro ao vincular a tag #${id_tag}.`);
           }
-        );
-
-        const data =
-          await respostaJson(response);
-
-        if (!response.ok) {
-          throw new Error(
-            data.detail ||
-            "Erro ao vincular tag."
-          );
         }
 
-        modalTag.hide();
+        await renderizarTagsVinculo(id_traducao);
         carregarTraducoes(paginaAtual);
+      } catch (error) {
+        await renderizarTagsVinculo(id_traducao);
+        mostrarErro(error.message);
+      }
+    }
 
+    async function criarTagDaTradução() {
+      const input = document.getElementById("novaTagVinculoNome");
+      const nome = input.value.trim();
+      if (!nome) {
+        input.focus();
+        return;
+      }
+      try {
+        const response = await apiFetch("/admin/tags", {
+          method: "POST",
+          body: JSON.stringify({ nome })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao criar tag.");
+
+        await carregarTags();
+        const novaTag = tagsDisponiveis.find(
+          tag => tag.nome.toLocaleLowerCase() === nome.toLocaleLowerCase()
+        );
+        await renderizarTagsVinculo(
+          Number(document.getElementById("tagTraducaoId").value),
+          novaTag?.id_tag
+        );
+        input.value = "";
       } catch (error) {
         mostrarErro(error.message);
       }
@@ -2858,17 +3517,22 @@
             </td>
 
             <td>
-              <button
-                class="btn btn-sm btn-outline-danger"
-                title="Deletar mídia"
-              >
-                <i class="bi bi-trash"></i>
-              </button>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-warning btn-editar-midia" title="Editar mídia"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-outline-danger btn-deletar-midia" title="Deletar mídia"><i class="bi bi-trash"></i></button>
+              </div>
             </td>
           `;
 
           tr
-            .querySelector("button")
+            .querySelector(".btn-editar-midia")
+            .addEventListener(
+              "click",
+              () => editarMidia(midia)
+            );
+
+          tr
+            .querySelector(".btn-deletar-midia")
             .addEventListener(
               "click",
               () => deletarMidia(
@@ -2951,7 +3615,7 @@
 
 
     async function deletarMidia(id) {
-      if (!confirm(
+      if (!await confirmarAcao(
         "Deletar esta mídia?"
       )) {
         return;
@@ -3217,7 +3881,7 @@
 
 
     async function deletarTermoPT(id) {
-      if (!confirm(
+      if (!await confirmarAcao(
         "Remover este termo do banco?"
       )) {
         return;
@@ -3524,7 +4188,7 @@
 
 
     async function deletarTermoAkwe(id) {
-      if (!confirm(
+      if (!await confirmarAcao(
         "Remover este termo em Akwẽ?"
       )) {
         return;
@@ -3551,6 +4215,468 @@
         carregarTermosAkwe();
         carregarTraducoes(paginaAtual);
 
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function editarCategoria(id, nomeAtual) {
+      document.getElementById("editCategoriaId").value = id;
+      document.getElementById("editCategoriaNome").value = nomeAtual;
+      abrirModal("modalEditarCategoria");
+    }
+
+    async function atualizarCategoria(event) {
+      event.preventDefault();
+      const id = document.getElementById("editCategoriaId").value;
+      const nome = document.getElementById("editCategoriaNome").value.trim();
+      try {
+        const response = await apiFetch(`/admin/categorias/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({ nome })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao editar categoria.");
+        fecharModal("modalEditarCategoria");
+        carregarCategorias();
+        carregarTraducoes(paginaAtual);
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function editarTag(id, nomeAtual) {
+      document.getElementById("editTagId").value = id;
+      document.getElementById("editTagNome").value = nomeAtual;
+      abrirModal("modalEditarTag");
+    }
+
+    async function atualizarTag(event) {
+      event.preventDefault();
+      const id = document.getElementById("editTagId").value;
+      const nome = document.getElementById("editTagNome").value.trim();
+      try {
+        const response = await apiFetch(`/admin/tags/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({ nome })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao editar tag.");
+        fecharModal("modalEditarTag");
+        carregarTags();
+        carregarTraducoes(paginaAtual);
+        carregarVinculos();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function editarMidia(midia) {
+      document.getElementById("editMidiaId").value = midia.id_midia;
+      document.getElementById("editMidiaTipo").value = midia.tipo;
+      document.getElementById("editMidiaUrl").value = midia.url_arquivo;
+      document.getElementById("editMidiaTraducaoId").value = midia.id_traducao;
+      abrirModal("modalEditarMidia");
+    }
+
+    async function atualizarMidia(event) {
+      event.preventDefault();
+      const id = document.getElementById("editMidiaId").value;
+      try {
+        const response = await apiFetch(`/admin/midias/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            tipo: document.getElementById("editMidiaTipo").value,
+            url_arquivo: document.getElementById("editMidiaUrl").value.trim(),
+            id_traducao: Number(document.getElementById("editMidiaTraducaoId").value)
+          })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao editar mídia.");
+        fecharModal("modalEditarMidia");
+        carregarMidias();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function carregarEstatisticasTabela() {
+      const tabela = document.getElementById("tabelaEstatisticas");
+      try {
+        const response = await apiFetch("/admin/estatisticas");
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao carregar estatísticas.");
+        tabela.innerHTML = "";
+        (data.estatisticas || []).forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${escaparHtml(item.id_estatistica)}</td>
+            <td>${escaparHtml(item.id_traducao)}</td>
+            <td>${escaparHtml(item.quantidade_consultas)}</td>
+            <td>${escaparHtml(item.reproducoes_audio)}</td>
+            <td>${escaparHtml(item.nivel_clareza)}</td>
+            <td>${escaparHtml(item.tempo_retencao_segundos)}</td>
+            <td class="text-nowrap">
+              <button class="btn btn-sm btn-outline-warning btn-editar" title="Editar"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger btn-excluir" title="Excluir"><i class="bi bi-trash"></i></button>
+            </td>`;
+          row.querySelector(".btn-editar").addEventListener("click", () => editarEstatistica(item));
+          row.querySelector(".btn-excluir").addEventListener("click", () => deletarEstatistica(item.id_estatistica));
+          tabela.appendChild(row);
+        });
+        if (!tabela.children.length) tabela.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Nenhuma estatística cadastrada.</td></tr>';
+      } catch (error) {
+        tabela.innerHTML = `<tr><td colspan="7" class="text-danger">${escaparHtml(error.message)}</td></tr>`;
+      }
+    }
+
+
+    async function criarEstatistica(event) {
+      event.preventDefault();
+      const dados = {
+        id_traducao: Number(document.getElementById("estatisticaTraducaoId").value),
+        quantidade_consultas: Number(document.getElementById("estatisticaConsultas").value || 0),
+        reproducoes_audio: Number(document.getElementById("estatisticaAudios").value || 0),
+        nivel_clareza: Number(document.getElementById("estatisticaClareza").value || 0),
+        tempo_retencao_segundos: Number(document.getElementById("estatisticaRetencao").value || 0)
+      };
+      try {
+        const response = await apiFetch("/admin/estatisticas", {
+          method: "POST",
+          body: JSON.stringify(dados)
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao criar estatística.");
+        event.target.reset();
+        carregarEstatisticasTabela();
+        carregarEstatisticas();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function editarEstatistica(item) {
+      document.getElementById("editEstatisticaId").value = item.id_estatistica;
+      document.getElementById("editEstatisticaTraducaoId").value = item.id_traducao;
+      document.getElementById("editEstatisticaConsultas").value = item.quantidade_consultas;
+      document.getElementById("editEstatisticaAudios").value = item.reproducoes_audio;
+      document.getElementById("editEstatisticaClareza").value = item.nivel_clareza;
+      document.getElementById("editEstatisticaRetencao").value = item.tempo_retencao_segundos;
+      abrirModal("modalEditarEstatistica");
+    }
+
+    async function atualizarEstatistica(event) {
+      event.preventDefault();
+      const id = document.getElementById("editEstatisticaId").value;
+      try {
+        const response = await apiFetch(`/admin/estatisticas/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            id_traducao: Number(document.getElementById("editEstatisticaTraducaoId").value),
+            quantidade_consultas: Number(document.getElementById("editEstatisticaConsultas").value),
+            reproducoes_audio: Number(document.getElementById("editEstatisticaAudios").value),
+            nivel_clareza: Number(document.getElementById("editEstatisticaClareza").value),
+            tempo_retencao_segundos: Number(document.getElementById("editEstatisticaRetencao").value)
+          })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao atualizar estatística.");
+        fecharModal("modalEditarEstatistica");
+        carregarEstatisticasTabela();
+        carregarEstatisticas();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function deletarEstatistica(id) {
+      if (!await confirmarAcao(`Excluir a estatística #${id}?`)) return;
+      try {
+        const response = await apiFetch(`/admin/estatisticas/${id}`, { method: "DELETE" });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao excluir estatística.");
+        carregarEstatisticasTabela();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function carregarAvaliacoes() {
+      const tabela = document.getElementById("tabelaAvaliacoes");
+      try {
+        const response = await apiFetch("/admin/avaliacoes");
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao carregar avaliações.");
+        tabela.innerHTML = "";
+        (data.avaliacoes || []).forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${escaparHtml(item.id_avaliacao)}</td>
+            <td>${escaparHtml(item.id_traducao)}</td>
+            <td>${escaparHtml(item.avaliador_id)}</td>
+            <td>${escaparHtml(item.nota)}</td>
+            <td>${escaparHtml(item.atualizado_em || item.criado_em || "")}</td>
+            <td class="text-nowrap">
+              <button class="btn btn-sm btn-outline-warning btn-editar" title="Editar"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger btn-excluir" title="Excluir"><i class="bi bi-trash"></i></button>
+            </td>`;
+          row.querySelector(".btn-editar").addEventListener("click", () => editarAvaliacao(item));
+          row.querySelector(".btn-excluir").addEventListener("click", () => deletarAvaliacao(item.id_avaliacao));
+          tabela.appendChild(row);
+        });
+        if (!tabela.children.length) tabela.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhuma avaliação cadastrada.</td></tr>';
+      } catch (error) {
+        tabela.innerHTML = `<tr><td colspan="6" class="text-danger">${escaparHtml(error.message)}</td></tr>`;
+      }
+    }
+
+
+    async function criarAvaliacao(event) {
+      event.preventDefault();
+      const dados = {
+        id_traducao: Number(document.getElementById("avaliacaoTraducaoId").value),
+        avaliador_id: document.getElementById("avaliacaoAvaliador").value.trim(),
+        nota: Number(document.getElementById("avaliacaoNota").value)
+      };
+      try {
+        const response = await apiFetch("/admin/avaliacoes", {
+          method: "POST",
+          body: JSON.stringify(dados)
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao criar avaliação.");
+        event.target.reset();
+        carregarAvaliacoes();
+        carregarEstatisticasTabela();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function editarAvaliacao(item) {
+      document.getElementById("editAvaliacaoId").value = item.id_avaliacao;
+      document.getElementById("editAvaliacaoTraducaoId").value = item.id_traducao;
+      document.getElementById("editAvaliacaoAvaliador").value = item.avaliador_id;
+      document.getElementById("editAvaliacaoNota").value = item.nota;
+      abrirModal("modalEditarAvaliacao");
+    }
+
+    async function atualizarAvaliacao(event) {
+      event.preventDefault();
+      const id = document.getElementById("editAvaliacaoId").value;
+      try {
+        const response = await apiFetch(`/admin/avaliacoes/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            id_traducao: Number(document.getElementById("editAvaliacaoTraducaoId").value),
+            avaliador_id: document.getElementById("editAvaliacaoAvaliador").value.trim(),
+            nota: Number(document.getElementById("editAvaliacaoNota").value)
+          })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao atualizar avaliação.");
+        fecharModal("modalEditarAvaliacao");
+        carregarAvaliacoes();
+        carregarEstatisticasTabela();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function deletarAvaliacao(id) {
+      if (!await confirmarAcao(`Excluir a avaliação #${id}?`)) return;
+      try {
+        const response = await apiFetch(`/admin/avaliacoes/${id}`, { method: "DELETE" });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao excluir avaliação.");
+        carregarAvaliacoes();
+        carregarEstatisticasTabela();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function carregarVinculos() {
+      const tabela = document.getElementById("tabelaVinculos");
+      try {
+        const response = await apiFetch("/admin/termo-tags");
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao carregar vínculos.");
+        tabela.innerHTML = "";
+        (data.termo_tags || []).forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${escaparHtml(item.id_traducao)}</td>
+            <td>${escaparHtml(item.id_tag)}</td>
+            <td>${escaparHtml(item.tag)}</td>
+            <td class="text-nowrap">
+              <button class="btn btn-sm btn-outline-warning btn-editar" title="Editar"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger btn-excluir" title="Desvincular"><i class="bi bi-link-45deg"></i></button>
+            </td>`;
+          row.querySelector(".btn-editar").addEventListener("click", () => editarVinculo(item));
+          row.querySelector(".btn-excluir").addEventListener("click", () => deletarVinculo(item));
+          tabela.appendChild(row);
+        });
+        if (!tabela.children.length) tabela.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Nenhum vínculo cadastrado.</td></tr>';
+      } catch (error) {
+        tabela.innerHTML = `<tr><td colspan="4" class="text-danger">${escaparHtml(error.message)}</td></tr>`;
+      }
+    }
+
+
+    async function editarVinculo(item) {
+      document.getElementById("editVinculoTraducaoOriginal").value = item.id_traducao;
+      document.getElementById("editVinculoTagOriginal").value = item.id_tag;
+      document.getElementById("editVinculoTraducaoId").value = item.id_traducao;
+      document.getElementById("editVinculoTagId").value = item.id_tag;
+      abrirModal("modalEditarVinculo");
+    }
+
+    async function atualizarVinculo(event) {
+      event.preventDefault();
+      const traducaoOriginal = document.getElementById("editVinculoTraducaoOriginal").value;
+      const tagOriginal = document.getElementById("editVinculoTagOriginal").value;
+      try {
+        const response = await apiFetch(`/admin/termo-tags/${traducaoOriginal}/${tagOriginal}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            id_traducao: Number(document.getElementById("editVinculoTraducaoId").value),
+            id_tag: Number(document.getElementById("editVinculoTagId").value)
+          })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao editar vínculo.");
+        fecharModal("modalEditarVinculo");
+        carregarVinculos();
+        carregarTraducoes(paginaAtual);
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function deletarVinculo(item) {
+      if (!await confirmarAcao(`Desvincular a tag #${item.id_tag} da tradução #${item.id_traducao}?`)) return;
+      try {
+        const response = await apiFetch(`/admin/termo-tags/${item.id_traducao}/${item.id_tag}`, { method: "DELETE" });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao desvincular tag.");
+        carregarVinculos();
+        carregarTraducoes(paginaAtual);
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function carregarUsuarios() {
+      const tabela = document.getElementById("tabelaUsuarios");
+      try {
+        const response = await apiFetch("/superadmin/usuarios");
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao carregar usuários.");
+        tabela.innerHTML = "";
+        (data.usuarios || []).forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${escaparHtml(item.id_usuario)}</td>
+            <td>${escaparHtml(item.username)}</td>
+            <td>${escaparHtml(item.email || "")}</td>
+            <td>${escaparHtml(item.perfil)}</td>
+            <td>${item.ativo ? "Sim" : "Não"}</td>
+            <td class="text-nowrap">
+              <button class="btn btn-sm btn-outline-warning btn-editar" title="Editar"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger btn-excluir" title="Excluir"><i class="bi bi-trash"></i></button>
+            </td>`;
+          if (item.id_usuario === usuarioLogado.id_usuario) {
+            row.querySelectorAll("button").forEach(button => button.disabled = true);
+          } else {
+            row.querySelector(".btn-editar").addEventListener("click", () => editarUsuario(item));
+            row.querySelector(".btn-excluir").addEventListener("click", () => deletarUsuario(item));
+          }
+          tabela.appendChild(row);
+        });
+      } catch (error) {
+        tabela.innerHTML = `<tr><td colspan="6" class="text-danger">${escaparHtml(error.message)}</td></tr>`;
+      }
+    }
+
+
+    async function criarUsuario(event) {
+      event.preventDefault();
+      const dados = {
+        username: document.getElementById("novoUsuarioNome").value.trim(),
+        email: document.getElementById("novoUsuarioEmail").value.trim() || null,
+        password: document.getElementById("novoUsuarioSenha").value,
+        perfil: document.getElementById("novoUsuarioPerfil").value
+      };
+      try {
+        const response = await apiFetch("/superadmin/usuarios", {
+          method: "POST",
+          body: JSON.stringify(dados)
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao criar usuário.");
+        event.target.reset();
+        carregarUsuarios();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function editarUsuario(item) {
+      document.getElementById("editUsuarioId").value = item.id_usuario;
+      document.getElementById("editUsuarioUsername").value = item.username;
+      document.getElementById("editUsuarioEmail").value = item.email || "";
+      document.getElementById("editUsuarioPassword").value = "";
+      document.getElementById("editUsuarioPerfil").value = item.perfil;
+      document.getElementById("editUsuarioAtivo").checked = Boolean(item.ativo);
+      abrirModal("modalEditarUsuario");
+    }
+
+    async function atualizarUsuario(event) {
+      event.preventDefault();
+      const id = document.getElementById("editUsuarioId").value;
+      const password = document.getElementById("editUsuarioPassword").value;
+      try {
+        const response = await apiFetch(`/superadmin/usuarios/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            username: document.getElementById("editUsuarioUsername").value.trim(),
+            email: document.getElementById("editUsuarioEmail").value.trim() || null,
+            perfil: document.getElementById("editUsuarioPerfil").value,
+            ativo: document.getElementById("editUsuarioAtivo").checked,
+            password: password || null
+          })
+        });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao atualizar usuário.");
+        fecharModal("modalEditarUsuario");
+        carregarUsuarios();
+      } catch (error) {
+        mostrarErro(error.message);
+      }
+    }
+
+
+    async function deletarUsuario(item) {
+      if (!await confirmarAcao(`Excluir o usuário ${item.username}?`)) return;
+      try {
+        const response = await apiFetch(`/superadmin/usuarios/${item.id_usuario}`, { method: "DELETE" });
+        const data = await respostaJson(response);
+        if (!response.ok) throw new Error(data.detail || "Erro ao excluir usuário.");
+        carregarUsuarios();
       } catch (error) {
         mostrarErro(error.message);
       }
