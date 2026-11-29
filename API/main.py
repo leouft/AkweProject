@@ -1028,6 +1028,157 @@ admin_router = APIRouter(
 )
 
 
+@admin_router.get("/extras/relatorios-sql")
+def relatorios_sql_extras(
+    busca_categoria: str = Query("%", max_length=100),
+    categoria_min: int = Query(1, ge=1),
+    categoria_max: int = Query(2147483647, ge=1),
+    min_traducoes: int = Query(0, ge=0),
+):
+    if categoria_min > categoria_max:
+        raise HTTPException(
+            status_code=422,
+            detail="O ID mínimo da categoria não pode ser maior que o máximo.",
+        )
+
+    resumo_categorias = executar_query(
+        """
+        SELECT
+            c.id_categoria,
+            c.nome AS categoria,
+            COUNT(DISTINCT t.id_traducao) AS total_traducoes,
+            COUNT(DISTINCT t.id_traducao)
+                FILTER (WHERE e.id_traducao IS NULL)
+                AS traducoes_sem_estatisticas,
+            MIN(e.quantidade_consultas) AS minimo_consultas,
+            MAX(e.quantidade_consultas) AS maximo_consultas,
+            ROUND(AVG(e.quantidade_consultas)::NUMERIC, 2)
+                AS media_consultas,
+            COALESCE(SUM(e.quantidade_consultas), 0)
+                AS soma_consultas,
+            CASE
+                WHEN COUNT(DISTINCT e.id_traducao) = 0
+                    THEN 'Sem estatísticas'
+                ELSE 'Com estatísticas'
+            END AS situacao
+        FROM public.categorias c
+        LEFT OUTER JOIN public.termos_traducoes t
+            ON t.id_categoria = c.id_categoria
+        LEFT OUTER JOIN public.estatisticas_termos e
+            USING (id_traducao)
+        WHERE c.nome IS NOT NULL
+          AND LOWER(c.nome) LIKE LOWER(?)
+          AND c.id_categoria BETWEEN ? AND ?
+          AND c.id_categoria IN (
+              SELECT DISTINCT traducao_filtro.id_categoria
+              FROM public.termos_traducoes traducao_filtro
+              WHERE traducao_filtro.id_categoria IS NOT NULL
+          )
+        GROUP BY c.id_categoria, c.nome
+        HAVING COUNT(DISTINCT t.id_traducao) >= ?
+        ORDER BY COUNT(DISTINCT t.id_traducao) DESC, c.nome ASC;
+        """,
+        (
+            f"%{busca_categoria.strip()}%" if busca_categoria.strip() != "%" else "%",
+            categoria_min,
+            categoria_max,
+            min_traducoes,
+        ),
+    )
+
+    operacoes_conjuntos = executar_query(
+        """
+        SELECT 'Com estatística e mídia' AS operacao, COUNT(*) AS total
+        FROM (
+            SELECT id_traducao FROM public.estatisticas_termos
+            INTERSECT
+            SELECT id_traducao FROM public.midias
+        ) intersecao
+        UNION ALL
+        SELECT 'Com estatística ou mídia' AS operacao, COUNT(*) AS total
+        FROM (
+            SELECT id_traducao FROM public.estatisticas_termos
+            UNION
+            SELECT id_traducao FROM public.midias
+        ) uniao
+        UNION ALL
+        SELECT 'Sem registro de estatística' AS operacao, COUNT(*) AS total
+        FROM (
+            SELECT id_traducao FROM public.termos_traducoes
+            EXCEPT
+            SELECT id_traducao FROM public.estatisticas_termos
+        ) diferenca
+        ORDER BY operacao;
+        """
+    )
+
+    tipos_de_join = executar_query(
+        """
+        SELECT
+            (
+                SELECT COUNT(*)
+                FROM public.termos_traducoes NATURAL JOIN public.categorias
+            ) AS traducoes_associadas_a_categorias,
+            (
+                SELECT COUNT(*)
+                FROM public.termos_traducoes t
+                LEFT OUTER JOIN public.estatisticas_termos e
+                    USING (id_traducao)
+            ) AS traducoes_incluindo_as_sem_estatisticas,
+            (
+                SELECT COUNT(DISTINCT t.id_traducao)
+                FROM public.termos_traducoes t
+                LEFT OUTER JOIN public.estatisticas_termos e
+                    USING (id_traducao)
+                WHERE e.id_traducao IS NULL
+            ) AS traducoes_sem_estatisticas;
+        """,
+        fetch_all=False,
+    )
+
+    comparacoes_some_all = executar_query(
+        """
+        SELECT
+            atual.id_traducao,
+            atual.quantidade_consultas,
+            atual.quantidade_consultas >= SOME (
+                SELECT outra.quantidade_consultas
+                FROM public.estatisticas_termos outra
+                WHERE outra.quantidade_consultas > 0
+                  AND outra.id_traducao <> atual.id_traducao
+            ) AS iguala_ou_supera_alguma_traducao,
+            atual.quantidade_consultas >= ALL (
+                SELECT outra.quantidade_consultas
+                FROM public.estatisticas_termos outra
+                WHERE outra.quantidade_consultas > 0
+                  AND outra.id_traducao <> atual.id_traducao
+            ) AS iguala_ou_supera_todas_as_traducoes
+        FROM public.estatisticas_termos atual
+        WHERE atual.quantidade_consultas >= SOME (
+            SELECT outra.quantidade_consultas
+            FROM public.estatisticas_termos outra
+            WHERE outra.quantidade_consultas > 0
+              AND outra.id_traducao <> atual.id_traducao
+        )
+          AND atual.quantidade_consultas >= ALL (
+              SELECT outra.quantidade_consultas
+              FROM public.estatisticas_termos outra
+              WHERE outra.quantidade_consultas > 0
+                AND outra.id_traducao <> atual.id_traducao
+          )
+        ORDER BY atual.quantidade_consultas DESC, atual.id_traducao
+        LIMIT 100;
+        """
+    )
+
+    return {
+        "resumo_categorias": resumo_categorias,
+        "operacoes_conjuntos": operacoes_conjuntos,
+        "tipos_de_join": tipos_de_join,
+        "comparacoes_some_all": comparacoes_some_all,
+    }
+
+
 @admin_router.get("/estatisticas/overview")
 def overview_estatisticas():
     sql = """

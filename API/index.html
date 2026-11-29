@@ -182,7 +182,7 @@
           ></span>
 
           <span class="badge bg-light text-primary">
-            RESTful API v3
+            RESTful API v2
           </span>
 
           <button
@@ -349,6 +349,19 @@
           </button>
         </li>
 
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link fw-semibold"
+            id="extras-tab"
+            data-bs-toggle="pill"
+            data-bs-target="#tab-extras"
+            type="button"
+          >
+            <i class="bi bi-braces-asterisk"></i>
+            Extras SQL
+          </button>
+        </li>
+
         <li class="nav-item d-none" id="usuarios-nav-item" role="presentation">
           <button
             class="nav-link fw-semibold"
@@ -502,7 +515,7 @@
                     type="search"
                     id="inputBuscaTraducoes"
                     class="form-control"
-                    placeholder="Buscar por termo Português, termo Akwẽ, raiz gramatical ou #id:2323..."
+                    placeholder="Português, Akwẽ, raiz ou #id:2323..."
                   >
 
                   <button
@@ -1038,6 +1051,45 @@
                 </div>
               </div>
             </div>
+
+        <div class="tab-pane fade" id="tab-extras">
+          <div class="card shadow-sm p-4">
+            <div class="mb-3">
+              <h5 class="mb-1">Relatórios do dicionário</h5>
+              <p class="text-muted mb-0">Resumo de traduções, estatísticas e mídias.</p>
+            </div>
+
+            <form id="formExtrasSql" class="row g-2 align-items-end mb-4">
+              <div class="col-md-4">
+                <label for="extrasBuscaCategoria" class="form-label">Nome da categoria</label>
+                <input type="search" id="extrasBuscaCategoria" class="form-control" placeholder="Parte do nome">
+              </div>
+              <div class="col-md-2">
+                <label for="extrasCategoriaMin" class="form-label">ID categoria de</label>
+                <input type="number" id="extrasCategoriaMin" class="form-control" min="1" value="1" required>
+              </div>
+              <div class="col-md-2">
+                <label for="extrasCategoriaMax" class="form-label">ID categoria até</label>
+                <input type="number" id="extrasCategoriaMax" class="form-control" min="1" value="2147483647" required>
+              </div>
+              <div class="col-md-2">
+                <label for="extrasMinTraducoes" class="form-label">Mín. traduções</label>
+                <input type="number" id="extrasMinTraducoes" class="form-control" min="0" value="0" required>
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="bi bi-play-fill"></i> Executar
+                </button>
+              </div>
+            </form>
+
+            <div id="extrasSqlErro" class="alert alert-danger d-none" role="alert"></div>
+            <div id="extrasSqlResultados">
+              <p class="text-muted">Execute as consultas para exibir os relatórios.</p>
+            </div>
+
+          </div>
+        </div>
 
             <div class="tab-pane fade" id="tab-usuarios">
               <div class="card shadow-sm p-4">
@@ -2231,6 +2283,140 @@
       document
         .getElementById("formUsuario")
         .addEventListener("submit", criarUsuario);
+
+      document
+        .getElementById("formExtrasSql")
+        .addEventListener("submit", carregarExtrasSql);
+    }
+
+    async function carregarExtrasSql(event) {
+      event?.preventDefault();
+      const erro = document.getElementById("extrasSqlErro");
+      const resultados = document.getElementById("extrasSqlResultados");
+      erro.classList.add("d-none");
+      erro.textContent = "";
+      resultados.innerHTML = '<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Executando relatórios...</div>';
+
+      const params = new URLSearchParams({
+        busca_categoria: document.getElementById("extrasBuscaCategoria").value.trim(),
+        categoria_min: document.getElementById("extrasCategoriaMin").value,
+        categoria_max: document.getElementById("extrasCategoriaMax").value,
+        min_traducoes: document.getElementById("extrasMinTraducoes").value
+      });
+
+      try {
+        const response = await apiFetch(
+          `/admin/extras/relatorios-sql?${params.toString()}`
+        );
+        const data = await respostaJson(response);
+        if (!response.ok) {
+          throw new Error(data.detail || "Não foi possível executar os relatórios.");
+        }
+
+        resultados.innerHTML = "";
+        resultados.append(
+          criarTabelaRelatorio(
+            "Resumo por categoria",
+            data.resumo_categorias,
+            "Quantidade de traduções e de traduções sem estatísticas em cada categoria, com totais de consultas."
+          ),
+          criarTabelaRelatorio(
+            "Traduções com estatísticas e mídias",
+            data.operacoes_conjuntos,
+            "Compara os IDs de traduções que possuem estatísticas com os IDs que possuem mídias."
+          ),
+          criarTabelaRelatorio(
+            "Relação entre traduções, categorias e estatísticas",
+            data.tipos_de_join ? [data.tipos_de_join] : [],
+            "Mostra quantas traduções estão associadas a categorias, quantas há incluindo as sem estatísticas e quantas não têm estatísticas."
+          ),
+          criarTabelaRelatorio(
+            "Comparação do volume de consultas",
+            data.comparacoes_some_all,
+            "Mostra as traduções com maior número de consultas em relação às demais."
+          )
+        );
+      } catch (error) {
+        resultados.innerHTML = "";
+        erro.textContent = error.message;
+        erro.classList.remove("d-none");
+      }
+    }
+
+    function criarTabelaRelatorio(titulo, linhas, descricao) {
+      const secao = document.createElement("section");
+      secao.className = "mb-4";
+      const cabecalho = document.createElement("div");
+      cabecalho.className = "mb-2";
+      const heading = document.createElement("h6");
+      heading.className = "mb-1";
+      heading.textContent = titulo;
+      const legenda = document.createElement("p");
+      legenda.className = "text-muted small mb-0";
+      legenda.textContent = descricao;
+      cabecalho.append(heading, legenda);
+      secao.appendChild(cabecalho);
+
+      if (!Array.isArray(linhas) || linhas.length === 0) {
+        const vazio = document.createElement("p");
+        vazio.className = "text-muted mb-0";
+        vazio.textContent = "Nenhum resultado para os filtros informados.";
+        secao.appendChild(vazio);
+        return secao;
+      }
+
+      const colunas = Object.keys(linhas[0]);
+      const wrapper = document.createElement("div");
+      wrapper.className = "table-responsive";
+      wrapper.style.maxHeight = "350px";
+      const tabela = document.createElement("table");
+      tabela.className = "table table-sm table-hover table-bordered mb-0";
+      const thead = document.createElement("thead");
+      thead.className = "table-light";
+      const headerRow = document.createElement("tr");
+      colunas.forEach(coluna => {
+        const th = document.createElement("th");
+        const nomesColunas = {
+          id_categoria: "ID da categoria",
+          categoria: "Categoria",
+          total_traducoes: "Total de traduções",
+          traducoes_sem_estatisticas: "Sem estatísticas",
+          minimo_consultas: "Menor número de consultas",
+          maximo_consultas: "Maior número de consultas",
+          media_consultas: "Média de consultas",
+          soma_consultas: "Soma de consultas",
+          situacao: "Situação",
+          operacao: "Grupo de traduções",
+          total: "Quantidade",
+          traducoes_associadas_a_categorias: "Associadas a uma categoria",
+          traducoes_incluindo_as_sem_estatisticas: "Total incluindo as sem estatísticas",
+          id_traducao: "ID da tradução",
+          quantidade_consultas: "Número de consultas",
+          iguala_ou_supera_alguma_traducao: "Iguala/supera alguma tradução",
+          iguala_ou_supera_todas_as_traducoes: "Iguala/supera todas as traduções"
+        };
+        th.textContent = nomesColunas[coluna] || coluna.replaceAll("_", " ");
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      tabela.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      linhas.forEach(linha => {
+        const row = document.createElement("tr");
+        colunas.forEach(coluna => {
+          const cell = document.createElement("td");
+          cell.textContent = linha[coluna] === null || linha[coluna] === undefined
+            ? "NULL"
+            : String(linha[coluna]);
+          row.appendChild(cell);
+        });
+        tbody.appendChild(row);
+      });
+      tabela.appendChild(tbody);
+      wrapper.appendChild(tabela);
+      secao.appendChild(wrapper);
+      return secao;
     }
 
     function filtrarElementos(targetId, termo) {
