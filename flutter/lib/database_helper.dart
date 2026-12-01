@@ -27,7 +27,7 @@ class DatabaseHelper {
     
     return await openDatabase(
       path,
-      version: 14,
+      version: 15,
       onCreate: _onCreate,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 14) {
@@ -38,6 +38,61 @@ class DatabaseHelper {
           await db.execute(
             'ALTER TABLE palavras '
             'ADD COLUMN reproducoes_audio INTEGER DEFAULT 0',
+          );
+        }
+        if (oldVersion < 15) {
+          await db.execute('''
+            CREATE TABLE palavras_sem_avaliacao (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              id_traducao INTEGER,
+              akwe TEXT,
+              portugues TEXT,
+              significado TEXT,
+              audio_url TEXT,
+              media_url TEXT,
+              local_audio_path TEXT,
+              local_media_path TEXT,
+              tags TEXT,
+              quantidade_consultas INTEGER DEFAULT 0,
+              reproducoes_audio INTEGER DEFAULT 0,
+              atualizado_em TEXT
+            )
+          ''');
+          await db.execute('''
+            INSERT INTO palavras_sem_avaliacao (
+              id,
+              id_traducao,
+              akwe,
+              portugues,
+              significado,
+              audio_url,
+              media_url,
+              local_audio_path,
+              local_media_path,
+              tags,
+              quantidade_consultas,
+              reproducoes_audio,
+              atualizado_em
+            )
+            SELECT
+              id,
+              id_traducao,
+              akwe,
+              portugues,
+              significado,
+              audio_url,
+              media_url,
+              local_audio_path,
+              local_media_path,
+              tags,
+              quantidade_consultas,
+              reproducoes_audio,
+              atualizado_em
+            FROM palavras
+          ''');
+          await db.execute('DROP TABLE palavras');
+          await db.execute(
+            'ALTER TABLE palavras_sem_avaliacao RENAME TO palavras',
           );
         }
       },
@@ -58,8 +113,6 @@ class DatabaseHelper {
         local_audio_path TEXT,
         local_media_path TEXT,
         tags TEXT,
-        nivel_clareza REAL,
-        quantidade_avaliacoes INTEGER DEFAULT 0,
         quantidade_consultas INTEGER DEFAULT 0,
         reproducoes_audio INTEGER DEFAULT 0,
         atualizado_em TEXT
@@ -158,10 +211,6 @@ class DatabaseHelper {
               'local_audio_path': localAudioPath,
               'local_media_path': localMediaPath,
               'tags': jsonEncode(item['tags'] ?? []),
-              'nivel_clareza':
-                (item['nivel_clareza'] as num?)?.toDouble() ?? 0.0,
-              'quantidade_avaliacoes':
-                item['quantidade_avaliacoes'] ?? 0,
               'quantidade_consultas':
                 item['quantidade_consultas'] ?? 0,
               'reproducoes_audio':
@@ -232,20 +281,6 @@ class DatabaseHelper {
 
     final resultado =
         json.decode(response.body) as Map<String, dynamic>;
-
-    final db = await database;
-    await db.update(
-      'palavras',
-      {
-        'nivel_clareza':
-            (resultado['nivel_clareza'] as num).toDouble(),
-        'quantidade_avaliacoes':
-            resultado['quantidade_avaliacoes'] ?? 0,
-      },
-      where: 'id_traducao = ?',
-      whereArgs: [idTraducao],
-    );
-
     return resultado;
   }
 
