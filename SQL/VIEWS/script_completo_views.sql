@@ -65,12 +65,16 @@ CREATE OR REPLACE VIEW organograma.vw_categorias_por_clareza AS
 SELECT
 	c.nome AS categoria,
 	COUNT(t.id_traducao) AS total_termos,
-	ROUND(AVG(e.nivel_clareza), 2) AS media_clareza
+	ROUND(AVG(a.media_clareza), 2) AS media_clareza
 FROM organograma.categorias c
 JOIN organograma.termos_traducoes t USING (id_categoria)
-LEFT JOIN organograma.estatisticas_termos e USING (id_traducao)
+LEFT JOIN (
+	SELECT id_traducao, AVG(nota) AS media_clareza
+	FROM organograma.avaliacoes_clareza
+	GROUP BY id_traducao
+) a USING (id_traducao)
 GROUP BY c.id_categoria, c.nome
-HAVING AVG(e.nivel_clareza) >= 3.0; -- Filtra grupos após a agregação
+HAVING AVG(a.media_clareza) >= 3.0;
 
 -- 5 - Mapeia e identifica os termos do dicionário que possuem dados ou contextos ausentes ou nulos.
 CREATE OR REPLACE VIEW organograma.vw_termos_com_dados_desconhecidos AS
@@ -122,7 +126,8 @@ SELECT
     tp.texto_portugues,
     ta.texto_akwe,
     e.quantidade_consultas,
-    e.nivel_clareza,
+    ROUND(a.media_clareza::NUMERIC, 2) AS nivel_clareza,
+    COALESCE(a.quantidade_avaliacoes, 0) AS quantidade_avaliacoes,
     CASE 
         WHEN EXISTS (
             SELECT 1 
@@ -131,12 +136,17 @@ SELECT
               AND m.tipo = 'audio'
         ) THEN COALESCE(e.reproducoes_audio, 0)
         ELSE NULL
-    END AS reproducoes_audio,
-	e.tempo_retencao_segundos
+    END AS reproducoes_audio
 FROM organograma.termos_traducoes tt
 INNER JOIN organograma.termos_portugues tp ON tp.id_termo_pt = tt.id_termo_pt
 INNER JOIN organograma.termos_akwe ta ON ta.id_termo_akwe = tt.id_termo_akwe
-LEFT JOIN organograma.estatisticas_termos e ON e.id_traducao = tt.id_traducao;
+LEFT JOIN organograma.estatisticas_termos e ON e.id_traducao = tt.id_traducao
+LEFT JOIN (
+    SELECT id_traducao, AVG(nota) AS media_clareza,
+           COUNT(*) AS quantidade_avaliacoes
+    FROM organograma.avaliacoes_clareza
+    GROUP BY id_traducao
+) a ON a.id_traducao = tt.id_traducao;
 
 DROP VIEW IF EXISTS organograma.vw_midias_por_tipo CASCADE;
 CREATE VIEW organograma.vw_midias_por_tipo AS
@@ -279,7 +289,8 @@ SELECT
     tp.texto_portugues,
     ta.texto_akwe,
     e.quantidade_consultas,
-    e.nivel_clareza,
+    ROUND(a.media_clareza::NUMERIC, 2) AS nivel_clareza,
+    COALESCE(a.quantidade_avaliacoes, 0) AS quantidade_avaliacoes,
     CASE 
         WHEN EXISTS (
             SELECT 1 
@@ -288,12 +299,17 @@ SELECT
               AND m.tipo = 'audio'
         ) THEN COALESCE(e.reproducoes_audio, 0)
         ELSE NULL
-    END AS reproducoes_audiom,
-	e.tempo_retencao_segundos
+    END AS reproducoes_audio
 FROM organograma.termos_traducoes tt
 INNER JOIN organograma.termos_portugues tp ON tp.id_termo_pt = tt.id_termo_pt
 INNER JOIN organograma.termos_akwe ta ON ta.id_termo_akwe = tt.id_termo_akwe
 LEFT JOIN organograma.estatisticas_termos e ON e.id_traducao = tt.id_traducao
+LEFT JOIN (
+    SELECT id_traducao, AVG(nota) AS media_clareza,
+           COUNT(*) AS quantidade_avaliacoes
+    FROM organograma.avaliacoes_clareza
+    GROUP BY id_traducao
+) a ON a.id_traducao = tt.id_traducao
 ORDER BY tp.texto_portugues ASC;
 
 DROP MATERIALIZED VIEW IF EXISTS organograma.mv_midias_por_tipo CASCADE;

@@ -131,11 +131,8 @@ class _HomePageState extends State<HomePage> {
   Future<void> _abrirMenuAvaliacao(Map<String, dynamic> item) async {
     final idTraducao = item['id_traducao'] as int;
 
-    double mediaAtual =
-        (item['nivel_clareza'] as num?)?.toDouble() ?? 0.0;
-
-    int quantidadeAvaliacoes =
-        (item['quantidade_avaliacoes'] as num?)?.toInt() ?? 0;
+    double mediaAtual = 0.0;
+    int quantidadeAvaliacoes = 0;
 
     int? suaNota;
 
@@ -263,23 +260,12 @@ class _HomePageState extends State<HomePage> {
                             ? null
                             : () async {
                                 try {
-                                  final resultado =
-                                      await _dbHelper.atualizarClareza(
+                                  await _dbHelper.atualizarClareza(
                                     idTraducao,
                                     notaSelecionada,
                                   );
 
                                   if (!sheetContext.mounted) return;
-
-                                  setState(() {
-                                    item['nivel_clareza'] =
-                                        (resultado['nivel_clareza'] as num)
-                                            .toDouble();
-
-                                    item['quantidade_avaliacoes'] =
-                                        resultado[
-                                            'quantidade_avaliacoes'];
-                                  });
 
                                   Navigator.of(sheetContext).pop();
 

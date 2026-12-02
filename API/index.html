@@ -77,6 +77,30 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
+    .admin-sort-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .admin-sort-button:hover,
+    .admin-sort-button:focus-visible {
+      color: #0d6efd;
+    }
+
+    .admin-sort-button .sort-icon {
+      color: #6c757d;
+      font-size: 0.8em;
+    }
   </style>
 </head>
 
@@ -182,7 +206,7 @@
           ></span>
 
           <span class="badge bg-light text-primary">
-            RESTful API v2
+            RESTful API v3
           </span>
 
           <button
@@ -515,7 +539,7 @@
                     type="search"
                     id="inputBuscaTraducoes"
                     class="form-control"
-                    placeholder="Português, Akwẽ, raiz ou #id:2323..."
+                    placeholder="Buscar por termo Português, termo Akwẽ, raiz gramatical ou #id:2323..."
                   >
 
                   <button
@@ -551,14 +575,14 @@
                 </div>
 
                 <div class="table-responsive" style="max-height: 550px;">
-                  <table class="table table-hover align-middle">
+                  <table class="table table-hover align-middle" id="tabelaTraducoesTabela">
 
                     <thead class="table-light">
                       <tr>
-                        <th>ID</th>
-                        <th>Português / Akwẽ</th>
-                        <th>Categoria</th>
-                        <th>Tags</th>
+                        <th data-sort-key="id_traducao">ID</th>
+                        <th data-sort-key="texto_portugues">Português / Akwẽ</th>
+                        <th data-sort-key="categoria">Categoria</th>
+                        <th data-sort-key="tags">Tags</th>
                         <th>Ações</th>
                       </tr>
                     </thead>
@@ -617,6 +641,19 @@
                     </button>
 
                   </div>
+                  <form id="formIrParaPagina" class="input-group input-group-sm" style="width: 150px;">
+                    <input
+                      id="inputIrParaPagina"
+                      class="form-control"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputmode="numeric"
+                      placeholder="Página"
+                      aria-label="Número da página"
+                    >
+                    <button class="btn btn-outline-primary" type="submit">Ir</button>
+                  </form>
                 </div>
 
               </div>
@@ -995,17 +1032,15 @@
                       <button class="btn btn-sm btn-outline-primary" type="button" onclick="carregarEstatisticasTabela()">Atualizar</button>
                     </div>
                     <form id="formEstatistica" class="row g-2 mb-3">
-                      <div class="col-md-2"><input class="form-control" id="estatisticaTraducaoId" type="number" min="1" placeholder="ID tradução" required></div>
-                      <div class="col-md-2"><input class="form-control" id="estatisticaConsultas" type="number" min="0" value="0" placeholder="Consultas"></div>
-                      <div class="col-md-2"><input class="form-control" id="estatisticaAudios" type="number" min="0" value="0" placeholder="Áudios"></div>
-                      <div class="col-md-2"><input class="form-control" id="estatisticaClareza" type="number" min="0" max="5" step="0.01" value="0" placeholder="Clareza"></div>
-                      <div class="col-md-2"><input class="form-control" id="estatisticaRetencao" type="number" min="0" value="0" placeholder="Retenção (s)"></div>
-                      <div class="col-md-2"><button class="btn btn-success w-100" type="submit">Criar</button></div>
+                      <div class="col-md-3"><input class="form-control" id="estatisticaTraducaoId" type="number" min="1" placeholder="ID tradução" required></div>
+                      <div class="col-md-3"><input class="form-control" id="estatisticaConsultas" type="number" min="0" value="0" placeholder="Consultas"></div>
+                      <div class="col-md-3"><input class="form-control" id="estatisticaAudios" type="number" min="0" value="0" placeholder="Áudios"></div>
+                      <div class="col-md-3"><button class="btn btn-success w-100" type="submit">Criar</button></div>
                     </form>
                     <input type="search" id="buscaEstatisticas" class="form-control form-control-sm mb-2" placeholder="Buscar por ID ou tradução...">
                     <div class="table-responsive" style="max-height: 400px;">
                       <table class="table table-sm table-hover">
-                        <thead><tr><th>ID</th><th>Tradução</th><th>Consultas</th><th>Áudios</th><th>Clareza</th><th>Retenção</th><th>Ações</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Tradução</th><th>Consultas</th><th>Áudios</th><th>Média de clareza</th><th>Avaliações</th><th>Ações</th></tr></thead>
                         <tbody id="tabelaEstatisticas"></tbody>
                       </table>
                     </div>
@@ -1512,14 +1547,6 @@
                   <label for="editEstatisticaAudios" class="form-label">Reproduções de áudio</label>
                   <input type="number" id="editEstatisticaAudios" class="form-control" min="0" required>
                 </div>
-                <div class="col-md-6 mb-3">
-                  <label for="editEstatisticaClareza" class="form-label">Nível de clareza</label>
-                  <input type="number" id="editEstatisticaClareza" class="form-control" min="0" max="5" step="0.01" required>
-                </div>
-                <div class="col-md-6 mb-3">
-                  <label for="editEstatisticaRetencao" class="form-label">Retenção (segundos)</label>
-                  <input type="number" id="editEstatisticaRetencao" class="form-control" min="0" required>
-                </div>
               </div>
               <button type="submit" class="btn btn-primary w-100">Salvar alterações</button>
             </form>
@@ -1738,7 +1765,12 @@
     }
 
     let paginaAtual = 1;
+    let totalPaginasTraducoes = 0;
     let buscaAtual = "";
+    let ordenacaoTraducoes = {
+      coluna: null,
+      direcao: null
+    };
     let categoriasDisponiveis = [];
     let tagsDisponiveis = [];
 
@@ -2142,6 +2174,12 @@
         );
 
       document
+        .getElementById("formIrParaPagina")
+        .addEventListener("submit", irParaPaginaInformada);
+
+      configurarOrdenacaoTabelas();
+
+      document
         .getElementById("btnAtualizarTraducoes")
         .addEventListener(
           "click",
@@ -2428,6 +2466,193 @@
       });
     }
 
+    function configurarOrdenacaoTabelas() {
+      document
+        .querySelectorAll("#conteudoAdmin table")
+        .forEach(tabela => {
+          if (tabela.closest("#extrasSqlResultados")) return;
+
+          tabela.querySelectorAll("thead th").forEach((celula, indice) => {
+            if (celula.dataset.sortableReady === "true") return;
+            if (celula.dataset.sortable === "false") return;
+
+            const rotulo = celula.textContent.trim();
+            if (!rotulo || rotulo.toLocaleLowerCase() === "ações") return;
+
+            const chave = celula.dataset.sortKey || `coluna_${indice}`;
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "admin-sort-button";
+            botao.dataset.sortKey = chave;
+            botao.innerHTML = `
+              <span>${escaparHtml(rotulo)}</span>
+              <i class="bi bi-arrow-down-up sort-icon" aria-hidden="true"></i>
+            `;
+            botao.setAttribute("aria-label", `Ordenar por ${rotulo}`);
+            celula.replaceChildren(botao);
+            celula.dataset.sortableReady = "true";
+            celula.dataset.sortLabel = rotulo;
+          });
+        });
+
+      document.addEventListener("click", ordenarTabelaAoClicarCabecalho);
+    }
+
+    function ordenarTabelaAoClicarCabecalho(event) {
+      const botao = event.target.closest(".admin-sort-button");
+      if (!botao) return;
+
+      const tabela = botao.closest("table");
+      const chave = botao.dataset.sortKey;
+      if (!tabela || tabela.closest("#extrasSqlResultados")) return;
+
+      if (tabela.id === "tabelaTraducoesTabela") {
+        const proxima = proximaDirecaoOrdenacao(
+          ordenacaoTraducoes.coluna,
+          ordenacaoTraducoes.direcao,
+          chave
+        );
+        ordenacaoTraducoes = proxima.direcao
+          ? { coluna: chave, direcao: proxima.direcao }
+          : { coluna: null, direcao: null };
+        carregarTraducoes(1);
+        atualizarIndicadoresOrdenacao(
+          tabela,
+          ordenacaoTraducoes.coluna,
+          ordenacaoTraducoes.direcao
+        );
+        return;
+      }
+
+      const atual =
+        tabela.dataset.sortKey === chave
+          ? tabela.dataset.sortDirection
+          : null;
+      const proxima = proximaDirecaoOrdenacao(atual ? chave : null, atual, chave);
+
+      tabela.dataset.sortKey = proxima.direcao ? chave : "";
+      tabela.dataset.sortDirection = proxima.direcao || "";
+
+      const tbody = tabela.tBodies[0];
+      if (!tbody) return;
+
+      const linhas = Array.from(tbody.rows);
+      if (linhas.some(linha => linha.querySelector("[colspan]"))) return;
+
+      linhas.forEach((linha, indice) => {
+        if (linha.dataset.originalSortIndex === undefined) {
+          linha.dataset.originalSortIndex = String(indice);
+        }
+      });
+
+      const indiceColuna = Array.from(botao.closest("tr").cells)
+        .indexOf(botao.closest("th"));
+
+      linhas.sort((a, b) => {
+        if (!proxima.direcao) {
+          return Number(a.dataset.originalSortIndex) -
+            Number(b.dataset.originalSortIndex);
+        }
+
+        const valorA = a.cells[indiceColuna]?.textContent.trim() || "";
+        const valorB = b.cells[indiceColuna]?.textContent.trim() || "";
+        const comparacao = compararValoresTabela(valorA, valorB);
+        return proxima.direcao === "asc" ? comparacao : -comparacao;
+      });
+
+      linhas.forEach(linha => tbody.appendChild(linha));
+      atualizarIndicadoresOrdenacao(
+        tabela,
+        proxima.direcao ? chave : null,
+        proxima.direcao
+      );
+    }
+
+    function proximaDirecaoOrdenacao(colunaAtual, direcaoAtual, colunaClicada) {
+      if (colunaAtual !== colunaClicada) {
+        return { direcao: "asc" };
+      }
+      if (direcaoAtual === "asc") {
+        return { direcao: "desc" };
+      }
+      return { direcao: null };
+    }
+
+    function compararValoresTabela(valorA, valorB) {
+      const normalizar = valor =>
+        valor.replace(/^#/, "").replaceAll(",", "").trim();
+      const a = normalizar(valorA);
+      const b = normalizar(valorB);
+      const numeroA = Number(a);
+      const numeroB = Number(b);
+
+      if (a !== "" && b !== "" && Number.isFinite(numeroA) && Number.isFinite(numeroB)) {
+        return numeroA - numeroB;
+      }
+
+      return a.localeCompare(b, "pt-BR", {
+        numeric: true,
+        sensitivity: "base"
+      });
+    }
+
+    function atualizarIndicadoresOrdenacao(tabela, chaveAtiva, direcao) {
+      if (!tabela) return;
+
+      tabela.querySelectorAll("thead th").forEach(celula => {
+        const botao = celula.querySelector(".admin-sort-button");
+        if (!botao) return;
+
+        const ativo = botao.dataset.sortKey === chaveAtiva;
+        const icone = botao.querySelector(".sort-icon");
+        const rotulo = celula.dataset.sortLabel || botao.textContent.trim();
+
+        celula.setAttribute(
+          "aria-sort",
+          ativo
+            ? (direcao === "asc" ? "ascending" : "descending")
+            : "none"
+        );
+
+        if (icone) {
+          icone.className = `bi ${
+            ativo
+              ? (direcao === "asc" ? "bi-sort-up" : "bi-sort-down")
+              : "bi-arrow-down-up"
+          } sort-icon`;
+        }
+
+        botao.setAttribute(
+          "aria-label",
+          ativo
+            ? `Ordenado por ${rotulo}, ${direcao === "asc" ? "crescente" : "decrescente"}. Clique para alterar`
+            : `Ordenar por ${rotulo}`
+        );
+      });
+    }
+
+    function irParaPaginaInformada(event) {
+      event.preventDefault();
+      const entrada = document.getElementById("inputIrParaPagina");
+      entrada.setCustomValidity("");
+      const pagina = Number.parseInt(entrada.value, 10);
+
+      if (
+        !Number.isInteger(pagina) ||
+        pagina < 1 ||
+        pagina > totalPaginasTraducoes
+      ) {
+        entrada.setCustomValidity(
+          `Digite um número entre 1 e ${totalPaginasTraducoes}.`
+        );
+        entrada.reportValidity();
+        return;
+      }
+
+      entrada.setCustomValidity("");
+      carregarTraducoes(pagina);
+    }
+
     function configurarFiltrosDinamicos() {
       const filtros = [
         ["buscaCategorias", "listaCategorias"],
@@ -2557,6 +2782,11 @@
           limit: String(TRADUCOES_POR_PAGINA)
         });
 
+        if (ordenacaoTraducoes.coluna) {
+          params.set("sort_by", ordenacaoTraducoes.coluna);
+          params.set("sort_order", ordenacaoTraducoes.direcao);
+        }
+
         if (buscaAtual.trim()) {
           const buscaId = buscaAtual.match(/^#id:(\d+)$/i);
           if (buscaId) {
@@ -2602,6 +2832,11 @@
           `;
 
           atualizarPaginacao(paginacao);
+          atualizarIndicadoresOrdenacao(
+            document.getElementById("tabelaTraducoesTabela"),
+            ordenacaoTraducoes.coluna,
+            ordenacaoTraducoes.direcao
+          );
           return;
         }
 
@@ -2732,6 +2967,11 @@
         });
 
         atualizarPaginacao(paginacao);
+        atualizarIndicadoresOrdenacao(
+          document.getElementById("tabelaTraducoesTabela"),
+          ordenacaoTraducoes.coluna,
+          ordenacaoTraducoes.direcao
+        );
 
       } catch (error) {
         console.error(
@@ -2757,6 +2997,7 @@
 
       const totalPaginas =
         paginacao.total_paginas || 0;
+      totalPaginasTraducoes = totalPaginas;
 
       const totalRegistros =
         paginacao.total_registros || 0;
@@ -2796,6 +3037,11 @@
         `${totalRegistros} tradução(ões) encontrada(s)`;
 
       paginaAtual = pagina;
+      const entradaPagina =
+        document.getElementById("inputIrParaPagina");
+      entradaPagina.max = String(Math.max(totalPaginas, 1));
+      entradaPagina.value = totalPaginas > 0 ? String(pagina) : "";
+      entradaPagina.disabled = totalPaginas === 0;
     }
 
 
@@ -4499,13 +4745,18 @@
         tabela.innerHTML = "";
         (data.estatisticas || []).forEach(item => {
           const row = document.createElement("tr");
+          const mediaClareza = Number(item.nivel_clareza || 0);
+          const quantidadeAvaliacoes = Number(item.quantidade_avaliacoes || 0);
+          const resumoClareza = quantidadeAvaliacoes
+            ? `${mediaClareza.toFixed(2)} / 5`
+            : "Sem avaliações";
           row.innerHTML = `
             <td>${escaparHtml(item.id_estatistica)}</td>
             <td>${escaparHtml(item.id_traducao)}</td>
             <td>${escaparHtml(item.quantidade_consultas)}</td>
             <td>${escaparHtml(item.reproducoes_audio)}</td>
-            <td>${escaparHtml(item.nivel_clareza)}</td>
-            <td>${escaparHtml(item.tempo_retencao_segundos)}</td>
+            <td>${escaparHtml(resumoClareza)}</td>
+            <td>${escaparHtml(quantidadeAvaliacoes)}</td>
             <td class="text-nowrap">
               <button class="btn btn-sm btn-outline-warning btn-editar" title="Editar"><i class="bi bi-pencil"></i></button>
               <button class="btn btn-sm btn-outline-danger btn-excluir" title="Excluir"><i class="bi bi-trash"></i></button>
@@ -4526,9 +4777,7 @@
       const dados = {
         id_traducao: Number(document.getElementById("estatisticaTraducaoId").value),
         quantidade_consultas: Number(document.getElementById("estatisticaConsultas").value || 0),
-        reproducoes_audio: Number(document.getElementById("estatisticaAudios").value || 0),
-        nivel_clareza: Number(document.getElementById("estatisticaClareza").value || 0),
-        tempo_retencao_segundos: Number(document.getElementById("estatisticaRetencao").value || 0)
+        reproducoes_audio: Number(document.getElementById("estatisticaAudios").value || 0)
       };
       try {
         const response = await apiFetch("/admin/estatisticas", {
@@ -4551,8 +4800,6 @@
       document.getElementById("editEstatisticaTraducaoId").value = item.id_traducao;
       document.getElementById("editEstatisticaConsultas").value = item.quantidade_consultas;
       document.getElementById("editEstatisticaAudios").value = item.reproducoes_audio;
-      document.getElementById("editEstatisticaClareza").value = item.nivel_clareza;
-      document.getElementById("editEstatisticaRetencao").value = item.tempo_retencao_segundos;
       abrirModal("modalEditarEstatistica");
     }
 
@@ -4565,9 +4812,7 @@
           body: JSON.stringify({
             id_traducao: Number(document.getElementById("editEstatisticaTraducaoId").value),
             quantidade_consultas: Number(document.getElementById("editEstatisticaConsultas").value),
-            reproducoes_audio: Number(document.getElementById("editEstatisticaAudios").value),
-            nivel_clareza: Number(document.getElementById("editEstatisticaClareza").value),
-            tempo_retencao_segundos: Number(document.getElementById("editEstatisticaRetencao").value)
+            reproducoes_audio: Number(document.getElementById("editEstatisticaAudios").value)
           })
         });
         const data = await respostaJson(response);

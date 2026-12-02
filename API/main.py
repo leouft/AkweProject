@@ -263,8 +263,6 @@ class EstatisticaCreateSchema(BaseModel):
     id_traducao: int
     quantidade_consultas: int = Field(default=0, ge=0)
     reproducoes_audio: int = Field(default=0, ge=0)
-    nivel_clareza: float = Field(default=0, ge=0, le=5)
-    tempo_retencao_segundos: int = Field(default=0, ge=0)
 
 
 class ClarezaUpdateSchema(BaseModel):
@@ -292,8 +290,6 @@ class EstatisticaUpdateSchema(BaseModel):
     id_traducao: int
     quantidade_consultas: int = Field(ge=0)
     reproducoes_audio: int = Field(ge=0)
-    nivel_clareza: float = Field(ge=0, le=5)
-    tempo_retencao_segundos: int = Field(ge=0)
 
 
 class AvaliacaoCreateSchema(BaseModel):
@@ -375,7 +371,7 @@ def executar_query(
             conn.close()
 
 
-def atualizar_media_clareza(id_traducao: int):
+def calcular_media_clareza(id_traducao: int):
     estatisticas = executar_query(
         """
         SELECT ROUND(AVG(nota)::NUMERIC, 2) AS nivel_clareza
@@ -386,17 +382,6 @@ def atualizar_media_clareza(id_traducao: int):
         fetch_all=False,
     )
     media = float(estatisticas["nivel_clareza"] or 0)
-    executar_query(
-        """
-        INSERT INTO public.estatisticas_termos
-            (id_traducao, nivel_clareza)
-        VALUES (?, ?)
-        ON CONFLICT (id_traducao)
-        DO UPDATE SET nivel_clareza = EXCLUDED.nivel_clareza;
-        """,
-        (id_traducao, media),
-        fetch_all=False,
-    )
     return media
 
 #endregion
@@ -447,7 +432,6 @@ def buscar_usuario_por_username(username: str):
         (username,),
         fetch_all=False,
     )
-
 
 def buscar_usuario_por_id(id_usuario: int):
     sql = """
@@ -880,8 +864,7 @@ def atualizar_clareza(
             status_code=404,
             detail="Tradução não encontrada.",
         )
-
-    nivel_clareza = atualizar_media_clareza(id_traducao)
+    nivel_clareza = calcular_media_clareza(id_traducao)
     estatisticas = executar_query(
         """
         SELECT COUNT(*) AS quantidade_avaliacoes
@@ -1188,7 +1171,10 @@ def overview_estatisticas():
                 AS total_consultas,
             COALESCE(SUM(e.reproducoes_audio), 0)
                 AS total_audios_ouvidos,
-            ROUND(AVG(e.nivel_clareza), 2)
+            (
+                SELECT ROUND(AVG(nota)::NUMERIC, 2)
+                FROM public.avaliacoes_clareza
+            )
                 AS media_nivel_clareza
         FROM public.termos_traducoes t
         LEFT JOIN public.estatisticas_termos e
@@ -1208,9 +1194,25 @@ def read_estatisticas():
     return {
         "estatisticas": executar_query(
             """
-            SELECT *
-            FROM public.estatisticas_termos
-            ORDER BY id_estatistica ASC;
+            SELECT
+                e.id_estatistica,
+                e.id_traducao,
+                e.quantidade_consultas,
+                e.reproducoes_audio,
+                COALESCE(av.nivel_clareza, 0) AS nivel_clareza,
+                COALESCE(av.quantidade_avaliacoes, 0)
+                    AS quantidade_avaliacoes
+            FROM public.estatisticas_termos e
+            LEFT JOIN (
+                SELECT
+                    id_traducao,
+                    ROUND(AVG(nota)::NUMERIC, 2) AS nivel_clareza,
+                    COUNT(*) AS quantidade_avaliacoes
+                FROM public.avaliacoes_clareza
+                GROUP BY id_traducao
+            ) av
+                ON av.id_traducao = e.id_traducao
+            ORDER BY e.id_estatistica ASC;
             """
         ),
     }
@@ -1242,7 +1244,6 @@ def create_avaliacao(dados: AvaliacaoCreateSchema):
         (dados.id_traducao, dados.avaliador_id, dados.nota),
         fetch_all=False,
     )
-    atualizar_media_clareza(dados.id_traducao)
     return {"id_avaliacao": resultado["id_avaliacao"]}
 
 
@@ -1280,8 +1281,6 @@ def update_avaliacao(
     )
     if not resultado:
         raise HTTPException(status_code=404, detail="Avaliação não encontrada.")
-    atualizar_media_clareza(anterior["id_traducao"])
-    atualizar_media_clareza(dados.id_traducao)
     return {"status": "success", "id_avaliacao": id_avaliacao}
 
 
@@ -1309,7 +1308,6 @@ def delete_avaliacao(id_avaliacao: int):
     )
     if not resultado:
         raise HTTPException(status_code=404, detail="Avaliação não encontrada.")
-    atualizar_media_clareza(avaliacao["id_traducao"])
     return {"status": "success", "id_avaliacao": id_avaliacao}
 
 
@@ -1321,7 +1319,30 @@ def listar_traducoes_admin(
     id_traducao: Optional[int] = Query(None, ge=1),
     categoria_id: Optional[int] = Query(None, ge=1),
     tag_id: Optional[int] = Query(None, ge=1),
+    sort_by: str = Query("id_traducao"),
+    sort_order: str = Query("asc"),
 ):
+    colunas_ordenaveis = {
+        "id_traducao": "t.id_traducao",
+        "texto_portugues": "LOWER(tp.texto_portugues)",
+        "texto_akwe": "LOWER(ta.texto_akwe)",
+        "raiz_gramatical": "LOWER(ta.raiz_gramatical)",
+        "categoria": "LOWER(c.nome)",
+        "tags": "LOWER(STRING_AGG(DISTINCT tg.nome, ', '))",
+    }
+
+    if sort_by not in colunas_ordenaveis:
+        raise HTTPException(
+            status_code=422,
+            detail="Coluna de ordenação inválida.",
+        )
+
+    if sort_order not in {"asc", "desc"}:
+        raise HTTPException(
+            status_code=422,
+            detail="Direção de ordenação inválida.",
+        )
+
     filtros = []
     params = []
 
@@ -1435,7 +1456,8 @@ def listar_traducoes_admin(
             ta.raiz_gramatical,
             c.nome,
             t.explicacao_contexto
-        ORDER BY t.id_traducao ASC
+        ORDER BY {colunas_ordenaveis[sort_by]} {sort_order.upper()} NULLS LAST,
+                 t.id_traducao ASC
         LIMIT ? OFFSET ?;
     """
 
@@ -1591,10 +1613,9 @@ def create_traducao(dados: TraducaoCreateSchema):
                 (
                     id_traducao,
                     quantidade_consultas,
-                    reproducoes_audio,
-                    tempo_retencao_segundos
+                    reproducoes_audio
                 )
-            VALUES (%s, 0, 0, 0)
+            VALUES (%s, 0, 0)
             ON CONFLICT (id_traducao) DO NOTHING;
             """,
             (id_traducao,),
@@ -2200,25 +2221,20 @@ def create_estatistica(dados: EstatisticaCreateSchema):
             (
                 id_traducao,
                 quantidade_consultas,
-                reproducoes_audio,
-                nivel_clareza,
-                tempo_retencao_segundos
+                reproducoes_audio
             )
-        VALUES (?, ?, ?, ?, ?)
+        VALUES (?, ?, ?)
         RETURNING id_estatistica;
         """,
         (
             dados.id_traducao,
             dados.quantidade_consultas,
             dados.reproducoes_audio,
-            dados.nivel_clareza,
-            dados.tempo_retencao_segundos,
         ),
         fetch_all=False,
     )
 
     return {
-        "status": "success",
         "id_estatistica": resultado["id_estatistica"],
     }
 
@@ -2234,9 +2250,7 @@ def update_estatistica(
         SET
             id_traducao = ?,
             quantidade_consultas = ?,
-            reproducoes_audio = ?,
-            nivel_clareza = ?,
-            tempo_retencao_segundos = ?
+            reproducoes_audio = ?
         WHERE id_estatistica = ?
         RETURNING id_estatistica;
         """,
@@ -2244,8 +2258,6 @@ def update_estatistica(
             dados.id_traducao,
             dados.quantidade_consultas,
             dados.reproducoes_audio,
-            dados.nivel_clareza,
-            dados.tempo_retencao_segundos,
             id_estatistica,
         ),
         fetch_all=False,
