@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
-import 'inicial_screen.dart';
+import 'welcome_screen.dart';
 void main() { // função que é o ponto de entrada do app, é a primeira parte a ser executada para que o app comece a rodar
   runApp(const MyApp()); 
 }
@@ -15,7 +15,7 @@ class MyApp extends StatelessWidget {// é um widget sem estado, ou seja, não m
       title: 'Dicionário Akwẽ', // título do app, que vai aparecer na barra de título do app
       debugShowCheckedModeBanner: false,// remove a faixa de debug do app
       theme: AppTheme.theme,
-      home: const InitialScreen(), // chama o widget InitialScreen, que é a página inicial do app
+      home: const WelcomeScreen(), // chama o widget WelcomeScreen, que é a página inicial do app
     ); // materialApp é o widget que vai chamar os outros widgets que compõem o app, ele é o widget raiz do app, e é ele que vai definir o tema do app, a cor do app, e outras configurações do app
   }
 }

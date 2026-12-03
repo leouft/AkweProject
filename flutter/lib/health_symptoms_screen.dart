@@ -15,7 +15,6 @@ class HealthSymptomsScreen extends StatefulWidget {
 class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
   int? selectedSymptomIndex;
 
-  // Todas as identificações possíveis para partes superiores do corpo humano
   static const Set<String> _upperLimbParts = {
     'superior',
     'superiores',
@@ -45,38 +44,91 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
     'cotovelo_esq',
   };
 
-  // Lista de sintomas da cabeça
+  static const Set<String> _lowerLimbParts = {
+    'inferior',
+    'inferiores',
+    'membro_inferior',
+    'membros_inferiores',
+    'coxa',
+    'coxas',
+    'coxa_esq_tela',
+    'coxa_dir_tela',
+    'joelho',
+    'joelhos',
+    'canela',
+    'canelas',
+    'canela_esq_tela',
+    'canela_dir_tela',
+    'perna',
+    'pernas',
+    'perna_esq_tela',
+    'perna_dir_tela',
+    'tornozelo',
+    'tornozelos',
+    'calcanhar',
+    'pe',
+    'pes',
+    'pe_esq_tela',
+    'pe_dir_tela',
+  };
+
   final List<Map<String, String>> headSymptoms = [
-    {'label': 'Dor de cabeça', 'icon': 'assets/icons/dor_cabeca.svg'},
-    {'label': 'Enxaqueca', 'icon': 'assets/icons/enxaqueca.svg'},
-    {'label': 'Espirro/Gripe', 'icon': 'assets/icons/espirro_gripe.svg'},
-    {'label': 'Tontura', 'icon': 'assets/icons/tontura.svg'},
-    {'label': 'Febre', 'icon': 'assets/icons/febre.svg'},
-    {'label': 'Tosse', 'icon': 'assets/icons/tosse.svg'},
-    {
-      'label': 'Problema de audição',
-      'icon': 'assets/icons/problema_de_audicao.svg',
-    },
-    {'label': 'Manchas/Alergia', 'icon': 'assets/icons/manchas_alergia.svg'},
-    {'label': 'Dor de dente', 'icon': 'assets/icons/dor_de_dente.svg'},
+    {'label': 'Dor de cabeça', 'icon': 'assets/icons/dor_cabeca.svg', 'colored': 'false'},
+    {'label': 'Enxaqueca', 'icon': 'assets/icons/enxaqueca.svg', 'colored': 'false'},
+    {'label': 'Espirro/Gripe', 'icon': 'assets/icons/espirro_gripe.svg', 'colored': 'false'},
+    {'label': 'Tontura', 'icon': 'assets/icons/tontura.svg', 'colored': 'false'},
+    {'label': 'Febre', 'icon': 'assets/icons/febre.svg', 'colored': 'false'},
+    {'label': 'Tosse', 'icon': 'assets/icons/tosse.svg', 'colored': 'false'},
+    {'label': 'Problema de audição', 'icon': 'assets/icons/problema_de_audicao.svg', 'colored': 'false'},
+    {'label': 'Manchas/Alergia', 'icon': 'assets/icons/manchas_alergia.svg', 'colored': 'false'},
+    {'label': 'Dor de dente', 'icon': 'assets/icons/dor_de_dente.svg', 'colored': 'false'},
   ];
 
-  // Lista de sintomas para membros superiores (braços, antebraços, mãos etc.)
   final List<Map<String, String>> upperLimbSymptoms = [
-    {'label': 'Dormência na mão', 'icon': 'assets/icons/dormao.svg'},
-    {'label': 'Dor no ombro', 'icon': 'assets/icons/dorombro.svg'},
-    {'label': 'Dor no cotovelo', 'icon': 'assets/icons/dorcotovelo.svg'},
-    {'label': 'Dor geral', 'icon': 'assets/icons/dorgeral.svg'},
-    {'label': 'Fratura', 'icon': 'assets/icons/fratura.svg'},
-    {'label': 'Dor no braço', 'icon': 'assets/icons/dorbraco.svg'},
-    {'label': 'Ferimento na mão', 'icon': 'assets/icons/machucadom.svg'},
-    {'label': 'Hematoma', 'icon': 'assets/icons/ematoma.svg'},
-    {'label': 'Braço inchado', 'icon': 'assets/icons/bracoinchado.svg'},
-    {'label': 'Queimação', 'icon': 'assets/icons/queimacao.svg'},
-    {'label': 'Formigamento', 'icon': 'assets/icons/formigamento.svg'},
-    {'label': 'Sensação de peso', 'icon': 'assets/icons/peso.svg'},
-    {'label': 'Rigidez', 'icon': 'assets/icons/rigidez.svg'},
+    {'label': 'Dormência na mão', 'icon': 'assets/icons/dormao.svg', 'colored': 'true'},
+    {'label': 'Dor no ombro', 'icon': 'assets/icons/dorombro.svg', 'colored': 'true'},
+    {'label': 'Dor no cotovelo', 'icon': 'assets/icons/dorcotovelo.svg', 'colored': 'true'},
+    {'label': 'Dor geral', 'icon': 'assets/icons/dorgeral.svg', 'colored': 'true'},
+    {'label': 'Fratura', 'icon': 'assets/icons/fratura.svg', 'colored': 'true'},
+    {'label': 'Dor no braço', 'icon': 'assets/icons/dorbraco.svg', 'colored': 'true'},
+    {'label': 'Ferimento na mão', 'icon': 'assets/icons/machucadom.svg', 'colored': 'true'},
+    {'label': 'Hematoma', 'icon': 'assets/icons/ematoma.svg', 'colored': 'true'},
+    {'label': 'Braço inchado', 'icon': 'assets/icons/bracoinchado.svg', 'colored':'true'},
+    {'label': 'Queimação','icon': 'assets/icons/queimacao.svg', 'colored': 'true'},
+    {'label': 'Formigamento', 'icon': 'assets/icons/formigamento.svg', 'colored': 'true'},
+    {'label': 'Sensação de peso', 'icon': 'assets/icons/peso.svg', 'colored': 'true'},
+    {'label': 'Rigidez', 'icon': 'assets/icons/rigidez.svg', 'colored': 'true'},
   ];
+
+  final List<Map<String, String>> lowerLimbSymptoms = [
+    {'label': 'Dor no joelho', 'icon': 'assets/icons/dornojoelho.svg', 'colored': 'true'},
+    {'label': 'Dor no calcanhar', 'icon': 'assets/icons/dorcalcanhar.svg', 'colored': 'true'},
+    {'label': 'Formigamento no pé', 'icon': 'assets/icons/formigamentope.svg', 'colored': 'true'},
+    {'label': 'Ferimento na perna/pé', 'icon': 'assets/icons/machucadop.svg', 'colored': 'true'},
+    {'label': 'Pé com gesso', 'icon': 'assets/icons/pecgesso.svg', 'colored': 'true'},
+    {'label': 'Formigamento na perna', 'icon': 'assets/icons/pernaformigando.svg', 'colored': 'true'},
+    {'label': 'Perna inchada', 'icon': 'assets/icons/pernainchada.svg', 'colored': 'true'},
+    {'label': 'Sensação de peso na perna', 'icon': 'assets/icons/pesoperna.svg', 'colored': 'true'},
+    {'label': 'Queimação na perna', 'icon': 'assets/icons/queimacaoperna.svg', 'colored': 'true'},
+    {'label': 'Hematoma / Roxo na perna', 'icon': 'assets/icons/roxoperna.svg', 'colored': 'true'},
+    {'label': 'Varizes', 'icon': 'assets/icons/varizesp.svg', 'colored': 'true'},
+    {'label': 'Vermelhidão na perna', 'icon': 'assets/icons/vermelhidaop.svg', 'colored': 'true'},
+  ];
+
+  bool get _isLowerLimb {
+    final normalized = widget.bodyPart.trim().toLowerCase();
+    if (_lowerLimbParts.contains(normalized)) {
+      return true;
+    }
+    return normalized.contains('inferior') ||
+        normalized.contains('coxa') ||
+        normalized.contains('joelho') ||
+        normalized.contains('canela') ||
+        normalized.contains('perna') ||
+        normalized.contains('tornozelo') ||
+        normalized.contains('calcanhar') ||
+        normalized.contains('pe');
+  }
 
   bool get _isUpperLimb {
     final normalized = widget.bodyPart.trim().toLowerCase();
@@ -92,6 +144,9 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
   }
 
   List<Map<String, String>> get symptoms {
+    if (_isLowerLimb) {
+      return lowerLimbSymptoms;
+    }
     if (_isUpperLimb) {
       return upperLimbSymptoms;
     }
@@ -135,8 +190,6 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-
-            // Grade de sintomas
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -150,6 +203,7 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
                   itemBuilder: (context, index) {
                     final isSelected = selectedSymptomIndex == index;
                     final symptom = symptoms[index];
+                    final useOriginalColors = symptom['colored'] == 'true';
 
                     return GestureDetector(
                       onTap: () {
@@ -160,9 +214,7 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppTheme.accentBeige
-                              : Colors.white,
+                          color: isSelected ? AppTheme.accentBeige : Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isSelected
@@ -179,10 +231,10 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
                           ],
                         ),
                         child: SvgPicture.asset(
-                          symptom['icon'] as String,
+                          symptom['icon']!,
                           width: 36,
                           height: 36,
-                          colorFilter: _isUpperLimb
+                          colorFilter: useOriginalColors
                               ? null
                               : const ColorFilter.mode(
                                   AppTheme.primary,
@@ -195,8 +247,6 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
                 ),
               ),
             ),
-
-            // Botão Avançar
             Padding(
               padding: const EdgeInsets.only(bottom: 24.0),
               child: GestureDetector(
@@ -207,7 +257,7 @@ class _HealthSymptomsScreenState extends State<HealthSymptomsScreen> {
                           MaterialPageRoute(
                             builder: (context) => HealthDetailScreen(
                               symptomName:
-                                  symptoms[selectedSymptomIndex!]['label'] as String? ?? '',
+                                  symptoms[selectedSymptomIndex!]['label'] ?? '',
                             ),
                           ),
                         );
@@ -289,8 +339,6 @@ class HealthDetailScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 30),
-
-              // Card 1: Relato do sintoma em akwe
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -334,8 +382,6 @@ class HealthDetailScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-
-              // Card 2: Relato do sintoma em português
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -361,14 +407,10 @@ class HealthDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
-
               const Spacer(),
-
-              // Botões inferiores (Confirmar / Cancelar)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Botão Confirmar (Check)
                   GestureDetector(
                     onTap: () {
                       Navigator.popUntil(context, (route) => route.isFirst);
@@ -389,8 +431,6 @@ class HealthDetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 24),
-
-                  // Botão Cancelar (X)
                   GestureDetector(
                     onTap: () {
                       Navigator.pop(context);
