@@ -1,9 +1,14 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import 'config.dart';
+
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -24,7 +29,7 @@ class DatabaseHelper {
   Future<Database> _initDatabase() async {
     // Caminho onde o banco SQLite fica salvo no celular
     String path = join(await getDatabasesPath(), 'dicionario_akwe.db');
-    
+
     return await openDatabase(
       path,
       version: 15,
@@ -130,30 +135,34 @@ class DatabaseHelper {
         final servidorMeta = json.decode(metaResponse.body);
         final int servidorTotal = servidorMeta['total_registros'] ?? 0;
         final int servidorMaxId = servidorMeta['max_id'] ?? 0;
-        final String? servidorUltimaAtualizacao = servidorMeta['ultima_atualizacao'];
+        final String? servidorUltimaAtualizacao =
+            servidorMeta['ultima_atualizacao'];
 
         // 2. Consulta o estado atual do SQLite local
         final db = await database;
-        final localCountResult = await db.rawQuery('SELECT COUNT(*) as count, MAX(id_traducao) as max_id, MAX(atualizado_em) as ultima_atualizacao FROM palavras');
-        
+        final localCountResult = await db.rawQuery(
+          'SELECT COUNT(*) as count, MAX(id_traducao) as max_id, MAX(atualizado_em) as ultima_atualizacao FROM palavras',
+        );
+
         if (localCountResult.isNotEmpty) {
           final localRow = localCountResult.first;
           final int localTotal = (localRow['count'] as int?) ?? 0;
           final int localMaxId = (localRow['max_id'] as int?) ?? 0;
-          final String? localUltimaAtualizacao = localRow['ultima_atualizacao'] as String?;
+          final String? localUltimaAtualizacao =
+              localRow['ultima_atualizacao'] as String?;
 
           // 3. Se os metadados forem idênticos, NENHUMA alteração ocorreu. Ignora o sync pesado!
-          if (localTotal == servidorTotal && 
-              localMaxId == servidorMaxId && 
+          if (localTotal == servidorTotal &&
+              localMaxId == servidorMaxId &&
               localUltimaAtualizacao == servidorUltimaAtualizacao) {
             print("Banco local já está atualizado. Sincronização ignorada.");
             return false;
           }
         }
       }
-        
+
       // 4. Se houver alterações, baixa a lista completa do /api/sync
-      final url = Uri.parse('${Config.baseUrl}/api/sync'); 
+      final url = Uri.parse('${Config.baseUrl}/api/sync');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -169,7 +178,8 @@ class DatabaseHelper {
           String? localAudioPath;
           String? localMediaPath;
 
-          if (item['media_url'] != null && item['media_url'].toString().isNotEmpty) {
+          if (item['media_url'] != null &&
+              item['media_url'].toString().isNotEmpty) {
             try {
               final mediaUri = Uri.parse(item['media_url']);
               final mediaResponse = await http.get(mediaUri);
@@ -184,7 +194,8 @@ class DatabaseHelper {
             }
           }
 
-          if (item['audio_url'] != null && item['audio_url'].toString().isNotEmpty) {
+          if (item['audio_url'] != null &&
+              item['audio_url'].toString().isNotEmpty) {
             try {
               final audioUri = Uri.parse(item['audio_url']);
               final audioResponse = await http.get(audioUri);
@@ -199,26 +210,20 @@ class DatabaseHelper {
             }
           }
 
-          await db.insert(
-            'palavras',
-            {
-              'id_traducao': item['id_traducao'],
-              'akwe': item['akwe'],          
-              'portugues': item['portugues'],
-              'significado': item['significado'],
-              'audio_url': item['audio_url'],
-              'media_url': item['media_url'],
-              'local_audio_path': localAudioPath,
-              'local_media_path': localMediaPath,
-              'tags': jsonEncode(item['tags'] ?? []),
-              'quantidade_consultas':
-                item['quantidade_consultas'] ?? 0,
-              'reproducoes_audio':
-                item['reproducoes_audio'] ?? 0,
-              'atualizado_em': item['atualizado_em'],
-            },
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
+          await db.insert('palavras', {
+            'id_traducao': item['id_traducao'],
+            'akwe': item['akwe'],
+            'portugues': item['portugues'],
+            'significado': item['significado'],
+            'audio_url': item['audio_url'],
+            'media_url': item['media_url'],
+            'local_audio_path': localAudioPath,
+            'local_media_path': localMediaPath,
+            'tags': jsonEncode(item['tags'] ?? []),
+            'quantidade_consultas': item['quantidade_consultas'] ?? 0,
+            'reproducoes_audio': item['reproducoes_audio'] ?? 0,
+            'atualizado_em': item['atualizado_em'],
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         print("Sincronização realizada com sucesso!");
         return true;
@@ -274,13 +279,10 @@ class DatabaseHelper {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Erro ao enviar avaliação: ${response.statusCode}',
-      );
+      throw Exception('Erro ao enviar avaliação: ${response.statusCode}');
     }
 
-    final resultado =
-        json.decode(response.body) as Map<String, dynamic>;
+    final resultado = json.decode(response.body) as Map<String, dynamic>;
     return resultado;
   }
 
@@ -292,16 +294,12 @@ class DatabaseHelper {
       final response = await http.patch(url);
 
       if (response.statusCode == 200) {
-        final resultado =
-            json.decode(response.body) as Map<String, dynamic>;
+        final resultado = json.decode(response.body) as Map<String, dynamic>;
         final db = await database;
 
         await db.update(
           'palavras',
-          {
-            'quantidade_consultas':
-                resultado['quantidade_consultas'] ?? 0,
-          },
+          {'quantidade_consultas': resultado['quantidade_consultas'] ?? 0},
           where: 'id_traducao = ?',
           whereArgs: [idTraducao],
         );
@@ -326,16 +324,12 @@ class DatabaseHelper {
       final response = await http.patch(url);
 
       if (response.statusCode == 200) {
-        final resultado =
-            json.decode(response.body) as Map<String, dynamic>;
+        final resultado = json.decode(response.body) as Map<String, dynamic>;
         final db = await database;
 
         await db.update(
           'palavras',
-          {
-            'reproducoes_audio':
-                resultado['reproducoes_audio'] ?? 0,
-          },
+          {'reproducoes_audio': resultado['reproducoes_audio'] ?? 0},
           where: 'id_traducao = ?',
           whereArgs: [idTraducao],
         );
@@ -395,5 +389,24 @@ class DatabaseHelper {
     );
 
     return _formatarPalavras(resultado);
+  }
+
+  // ===== NOVO (Etapa 1 - Saúde) =====
+  // Busca UMA palavra pelo id_traducao (vinculado ao ícone/sintoma).
+  // Retorna akwe, portugues, audio_url, local_audio_path etc.
+  // Retorna null se não existir no SQLite local (ex.: ainda não sincronizou).
+  Future<Map<String, dynamic>?> getPalavraPorIdTraducao(int idTraducao) async {
+    final db = await database;
+
+    final resultado = await db.query(
+      'palavras',
+      where: 'id_traducao = ?',
+      whereArgs: [idTraducao],
+      limit: 1,
+    );
+
+    if (resultado.isEmpty) return null;
+
+    return _formatarPalavras(resultado).first;
   }
 }
