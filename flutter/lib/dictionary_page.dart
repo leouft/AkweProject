@@ -48,23 +48,59 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _sincronizarESincronizarDados() async {
-    try {
-      bool atualizou = await _dbHelper.sincronizarComApi();
-      
-      if (atualizou && mounted) {
-        setState(() {
-          _futurePalavras = _dbHelper.getPalavras();
-        });
+    var downloadIniciado = false;
+    var atualizou = false;
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? avisoSync;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Dicionário atualizado com novas alterações!'),
-            backgroundColor: AppTheme.primary,
-          ),
-        );
-      }
+    try {
+      atualizou = await _dbHelper.sincronizarComApi(
+        onDownloadStarted: () {
+          downloadIniciado = true;
+          if (!mounted) return;
+
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.hideCurrentSnackBar();
+          avisoSync = messenger.showSnackBar(
+            const SnackBar(
+              duration: Duration(days: 1),
+              content: Row(
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(child: Text('Baixando banco de dados...')),
+                ],
+              ),
+              backgroundColor: AppTheme.primary,
+            ),
+          );
+        },
+      );
     } catch (e) {
-      print("Erro na sincronização em segundo plano: $e");
+      print('Erro na sincronização em segundo plano: $e');
+    } finally {
+      if (downloadIniciado) {
+        avisoSync?.close();
+      }
+    }
+
+    if (atualizou && mounted) {
+      setState(() {
+        _futurePalavras = _dbHelper.getPalavras();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Dicionário atualizado com novas alterações!'),
+          backgroundColor: AppTheme.primary,
+        ),
+      );
     }
   }
 

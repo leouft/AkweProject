@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'app_theme.dart';
 import 'inicial_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -7,45 +9,55 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFE5DFD7),
+      backgroundColor: const Color(0xFFE5DCD7),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final double width = constraints.maxWidth;
-            final double height = constraints.maxHeight;
-
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: Image.asset(
-                    'assets/images/telai.png',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                Positioned(
-                  left: width * 0.20,
-                  right: width * 0.20,
-                  top: height * 0.67,
-                  height: height * 0.10,
-                  child: Material(
-                    color: Colors.transparent, // tira esta cor depois de alinhar
-                    borderRadius: BorderRadius.circular(32),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(32),
-                      onTap: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const InitialScreen(),
-                          ),
-                        );
-                      },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 520,
+                      maxHeight: 520,
+                    ),
+                    child: Image.asset(
+                      'assets/images/iconapp.jpeg',
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ),
-              ],
-            );
-          },
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const InitialScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.login),
+                  label: const Text('Entrar'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(58),
+                    textStyle: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

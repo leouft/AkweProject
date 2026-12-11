@@ -125,7 +125,9 @@ class DatabaseHelper {
     ''');
   }
 
-  Future<bool> sincronizarComApi() async {
+  Future<bool> sincronizarComApi({
+    void Function()? onDownloadStarted,
+  }) async {
     try {
       // 1. Consulta os metadados leves do servidor primeiro
       final metaUrl = Uri.parse('${Config.baseUrl}/api/sync/meta');
@@ -141,7 +143,8 @@ class DatabaseHelper {
         // 2. Consulta o estado atual do SQLite local
         final db = await database;
         final localCountResult = await db.rawQuery(
-          'SELECT COUNT(*) as count, MAX(id_traducao) as max_id, MAX(atualizado_em) as ultima_atualizacao FROM palavras',
+          'SELECT COUNT(*) as count, MAX(id_traducao) as max_id, '
+          'MAX(atualizado_em) as ultima_atualizacao FROM palavras',
         );
 
         if (localCountResult.isNotEmpty) {
@@ -151,29 +154,31 @@ class DatabaseHelper {
           final String? localUltimaAtualizacao =
               localRow['ultima_atualizacao'] as String?;
 
-          // 3. Se os metadados forem idênticos, NENHUMA alteração ocorreu. Ignora o sync pesado!
+          // 3. Se os metadados forem idênticos, ignora o sync pesado.
           if (localTotal == servidorTotal &&
               localMaxId == servidorMaxId &&
               localUltimaAtualizacao == servidorUltimaAtualizacao) {
-            print("Banco local já está atualizado. Sincronização ignorada.");
+            print('Banco local já está atualizado. Sincronização ignorada.');
             return false;
           }
         }
       }
 
-      // 4. Se houver alterações, baixa a lista completa do /api/sync
+      // 4. Avisa a interface antes de baixar a lista completa do /api/sync.
+      onDownloadStarted?.call();
+
       final url = Uri.parse('${Config.baseUrl}/api/sync');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
-        List<dynamic> listaDePalavras = json.decode(response.body);
+        final List<dynamic> listaDePalavras = json.decode(response.body);
         final db = await database;
         final appDir = await getApplicationDocumentsDirectory();
 
-        // Limpa todo o banco de dados
+        // Limpa todo o banco de dados local.
         await db.delete('palavras');
 
-        // Insere o banco 100% atualizado da API
+        // Insere o banco atualizado da API.
         for (var item in listaDePalavras) {
           String? localAudioPath;
           String? localMediaPath;
@@ -183,6 +188,7 @@ class DatabaseHelper {
             try {
               final mediaUri = Uri.parse(item['media_url']);
               final mediaResponse = await http.get(mediaUri);
+
               if (mediaResponse.statusCode == 200) {
                 final fileName = basename(mediaUri.path);
                 final localFile = File('${appDir.path}/$fileName');
@@ -190,7 +196,7 @@ class DatabaseHelper {
                 localMediaPath = localFile.path;
               }
             } catch (e) {
-              print("Erro ao baixar mídia do Supabase: $e");
+              print('Erro ao baixar mídia do Supabase: $e');
             }
           }
 
@@ -199,6 +205,7 @@ class DatabaseHelper {
             try {
               final audioUri = Uri.parse(item['audio_url']);
               final audioResponse = await http.get(audioUri);
+
               if (audioResponse.statusCode == 200) {
                 final fileName = basename(audioUri.path);
                 final localFile = File('${appDir.path}/$fileName');
@@ -206,34 +213,40 @@ class DatabaseHelper {
                 localAudioPath = localFile.path;
               }
             } catch (e) {
-              print("Erro ao baixar áudio do Supabase: $e");
+              print('Erro ao baixar áudio do Supabase: $e');
             }
           }
 
-          await db.insert('palavras', {
-            'id_traducao': item['id_traducao'],
-            'akwe': item['akwe'],
-            'portugues': item['portugues'],
-            'significado': item['significado'],
-            'audio_url': item['audio_url'],
-            'media_url': item['media_url'],
-            'local_audio_path': localAudioPath,
-            'local_media_path': localMediaPath,
-            'tags': jsonEncode(item['tags'] ?? []),
-            'quantidade_consultas': item['quantidade_consultas'] ?? 0,
-            'reproducoes_audio': item['reproducoes_audio'] ?? 0,
-            'atualizado_em': item['atualizado_em'],
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'palavras',
+            {
+              'id_traducao': item['id_traducao'],
+              'akwe': item['akwe'],
+              'portugues': item['portugues'],
+              'significado': item['significado'],
+              'audio_url': item['audio_url'],
+              'media_url': item['media_url'],
+              'local_audio_path': localAudioPath,
+              'local_media_path': localMediaPath,
+              'tags': jsonEncode(item['tags'] ?? []),
+              'quantidade_consultas': item['quantidade_consultas'] ?? 0,
+              'reproducoes_audio': item['reproducoes_audio'] ?? 0,
+              'atualizado_em': item['atualizado_em'],
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        print("Sincronização realizada com sucesso!");
+
+        print('Sincronização realizada com sucesso!');
         return true;
       }
     } catch (e) {
-      print("Erro ao conectar com a API FastAPI: $e");
+      print('Erro ao conectar com a API FastAPI: $e');
     }
+
     return false;
   }
-
+  
   Future<Map<String, dynamic>> buscarAvaliacao(int idTraducao) async {
     final prefs = await SharedPreferences.getInstance();
 
