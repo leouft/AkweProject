@@ -76,11 +76,8 @@ CREATE TRIGGER tr_traducao_mudanca
 BEFORE UPDATE ON public.termos_traducoes
 FOR EACH ROW EXECUTE FUNCTION public.fn_atualizar_proprio_timestamp();
 
--- Estatisticas Termos
+-- Alterações nos contadores de uso não mudam o conteúdo do dicionário.
 DROP TRIGGER IF EXISTS tr_estatisticas_mudanca ON public.estatisticas_termos;
-CREATE TRIGGER tr_estatisticas_mudanca
-AFTER INSERT OR UPDATE ON public.estatisticas_termos
-FOR EACH ROW EXECUTE FUNCTION public.fn_propagar_para_traducao_direta();
 
 -- Midias
 DROP TRIGGER IF EXISTS tr_midias_mudanca ON public.midias;

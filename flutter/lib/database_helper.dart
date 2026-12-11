@@ -32,22 +32,12 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 15,
+      version: 16,
       onCreate: _onCreate,
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 14) {
-          await db.execute(
-            'ALTER TABLE palavras '
-            'ADD COLUMN quantidade_consultas INTEGER DEFAULT 0',
-          );
-          await db.execute(
-            'ALTER TABLE palavras '
-            'ADD COLUMN reproducoes_audio INTEGER DEFAULT 0',
-          );
-        }
-        if (oldVersion < 15) {
+        if (oldVersion < 16) {
           await db.execute('''
-            CREATE TABLE palavras_sem_avaliacao (
+            CREATE TABLE palavras_sem_contadores (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               id_traducao INTEGER,
               akwe TEXT,
@@ -58,13 +48,11 @@ class DatabaseHelper {
               local_audio_path TEXT,
               local_media_path TEXT,
               tags TEXT,
-              quantidade_consultas INTEGER DEFAULT 0,
-              reproducoes_audio INTEGER DEFAULT 0,
               atualizado_em TEXT
             )
           ''');
           await db.execute('''
-            INSERT INTO palavras_sem_avaliacao (
+            INSERT INTO palavras_sem_contadores (
               id,
               id_traducao,
               akwe,
@@ -75,8 +63,6 @@ class DatabaseHelper {
               local_audio_path,
               local_media_path,
               tags,
-              quantidade_consultas,
-              reproducoes_audio,
               atualizado_em
             )
             SELECT
@@ -90,14 +76,12 @@ class DatabaseHelper {
               local_audio_path,
               local_media_path,
               tags,
-              quantidade_consultas,
-              reproducoes_audio,
               atualizado_em
             FROM palavras
           ''');
           await db.execute('DROP TABLE palavras');
           await db.execute(
-            'ALTER TABLE palavras_sem_avaliacao RENAME TO palavras',
+            'ALTER TABLE palavras_sem_contadores RENAME TO palavras',
           );
         }
       },
@@ -118,8 +102,6 @@ class DatabaseHelper {
         local_audio_path TEXT,
         local_media_path TEXT,
         tags TEXT,
-        quantidade_consultas INTEGER DEFAULT 0,
-        reproducoes_audio INTEGER DEFAULT 0,
         atualizado_em TEXT
       )
     ''');
@@ -229,8 +211,6 @@ class DatabaseHelper {
               'local_audio_path': localAudioPath,
               'local_media_path': localMediaPath,
               'tags': jsonEncode(item['tags'] ?? []),
-              'quantidade_consultas': item['quantidade_consultas'] ?? 0,
-              'reproducoes_audio': item['reproducoes_audio'] ?? 0,
               'atualizado_em': item['atualizado_em'],
             },
             conflictAlgorithm: ConflictAlgorithm.replace,
@@ -307,15 +287,6 @@ class DatabaseHelper {
       final response = await http.patch(url);
 
       if (response.statusCode == 200) {
-        final resultado = json.decode(response.body) as Map<String, dynamic>;
-        final db = await database;
-
-        await db.update(
-          'palavras',
-          {'quantidade_consultas': resultado['quantidade_consultas'] ?? 0},
-          where: 'id_traducao = ?',
-          whereArgs: [idTraducao],
-        );
         return true;
       }
 
@@ -337,15 +308,6 @@ class DatabaseHelper {
       final response = await http.patch(url);
 
       if (response.statusCode == 200) {
-        final resultado = json.decode(response.body) as Map<String, dynamic>;
-        final db = await database;
-
-        await db.update(
-          'palavras',
-          {'reproducoes_audio': resultado['reproducoes_audio'] ?? 0},
-          where: 'id_traducao = ?',
-          whereArgs: [idTraducao],
-        );
         return true;
       }
 
