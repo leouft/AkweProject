@@ -12,7 +12,7 @@ class MyApp extends StatelessWidget {// é um widget sem estado, ou seja, não m
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Dicionário Akwẽ', // título do app, que vai aparecer na barra de título do app
+      title: 'Akwẽ App', // título do app, que vai aparecer na barra de título do app
       debugShowCheckedModeBanner: false,// remove a faixa de debug do app
       theme: AppTheme.theme,
       home: const WelcomeScreen(), // chama o widget WelcomeScreen, que é a página inicial do app

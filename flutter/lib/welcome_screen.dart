@@ -23,7 +23,7 @@ class WelcomeScreen extends StatelessWidget {
                       maxHeight: 520,
                     ),
                     child: Image.asset(
-                      'assets/images/iconapp.jpeg',
+                      'assets/images/iconapp.png',
                       fit: BoxFit.contain,
                     ),
                   ),
